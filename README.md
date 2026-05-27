@@ -1,70 +1,105 @@
 # Design Management Library
 
-Design Management Library is a local architecture and interior design search system. It ingests design images, extracts visual and textual metadata, stores searchable vectors and BM25 text indexes, and provides a browser-based interface for search, gallery browsing, ingestion, and inventory administration.
+Design Management Library is a local architecture and interior design search system. It ingests design images, extracts visual and text metadata, stores searchable vector and BM25 indexes, and provides a browser-based interface for search, gallery browsing, ingestion, and inventory administration.
 
 ## Features
 
-- Hybrid search using text queries, image queries, or both together
-- Gallery view for all ingested design assets
-- Admin inventory controls to edit item metadata or remove indexed items
-- Folder ingestion for bulk image indexing
+- Text, image, and hybrid search for design assets
+- Gallery view for all ingested inventory items
+- Admin controls to edit or remove inventory records
+- Bulk folder ingestion for local image collections
 - Single-image ingestion from the web interface
-- Thumbnail previews and detailed item metadata
-- Vector search backed by Qdrant local storage
-- Keyword search backed by BM25
-- CLIP-style semantic retrieval with structural reranking support
+- Thumbnail previews and detailed metadata views
+- Vector search using local Qdrant storage
+- Keyword search using BM25
+- Semantic retrieval with structural image reranking support
+
+## Tech Stack
+
+- Python
+- FastAPI
+- Qdrant Client
+- BM25 / rank-bm25
+- PyTorch
+- Transformers
+- Pillow
+- HTML, CSS, and JavaScript
 
 ## Project Structure
 
 ```text
 design_management_library/
-├── agent/
-│   └── router_agent.py          # Query routing and hybrid result merging
-├── pipeline/
-│   ├── image_parser.py          # Image embedding and description generation
-│   ├── quality_enhancer.py      # EXIF handling and image enhancement
-│   ├── threshold_gate.py        # Image quality validation
-│   └── gpu_manager.py           # GPU/runtime helper logic
-├── storage/
-│   ├── vector_store.py          # Qdrant vector storage and retrieval
-│   └── bm25_store.py            # BM25 keyword index storage
-├── ui/
-│   └── index.html               # Web UI for search, gallery, and ingestion
-├── bm25_storage/                # Local BM25 index data
-├── qdrant_storage/              # Local Qdrant vector database
-├── test_images/                 # Sample or local image input folder
-├── ingest.py                    # Folder ingestion pipeline
-├── main_api.py                  # FastAPI application
-├── main.py                      # Optional local entry point
-└── requirements.txt             # Python dependencies
+|-- agent/
+|   |-- router_agent.py
+|-- pipeline/
+|   |-- gpu_manager.py
+|   |-- image_parser.py
+|   |-- quality_enhancer.py
+|   |-- threshold_gate.py
+|-- storage/
+|   |-- bm25_store.py
+|   |-- vector_store.py
+|-- ui/
+|   |-- index.html
+|-- test_images/
+|-- ingest.py
+|-- main.py
+|-- main_api.py
+|-- requirements.txt
+|-- .gitignore
+|-- README.md
 ```
+
+## Folder Description
+
+| Path | Description |
+| --- | --- |
+| `agent/` | Query routing and hybrid result merging logic |
+| `pipeline/` | Image processing, quality validation, model parsing, and enhancement |
+| `storage/` | Vector database and BM25 keyword index storage code |
+| `ui/` | Frontend interface for search, gallery, ingestion, and admin actions |
+| `test_images/` | Sample images for local ingestion and testing |
+| `ingest.py` | Command-line ingestion pipeline |
+| `main_api.py` | FastAPI server and API endpoints |
+| `requirements.txt` | Python dependency list |
 
 ## Requirements
 
 - Python 3.10 or newer
-- Windows, macOS, or Linux
-- Sufficient disk space for image indexes and model cache
-- Optional GPU support for faster model inference
+- Git
+- Sufficient disk space for local indexes and model files
+- Optional GPU support for faster inference
 
-Install dependencies:
+## Installation
+
+Clone the repository:
 
 ```bash
-pip install -r requirements.txt
+git clone https://github.com/Arbaz-hai/design_management_library.git
+cd design_management_library
 ```
 
-If you use a virtual environment:
+Create and activate a virtual environment:
 
 ```bash
 python -m venv venv
+```
+
+On Windows:
+
+```bash
 venv\Scripts\activate
-pip install -r requirements.txt
 ```
 
 On Linux or macOS:
 
 ```bash
-python -m venv venv
 source venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
 pip install -r requirements.txt
 ```
 
@@ -76,47 +111,49 @@ Start the FastAPI server:
 uvicorn main_api:app --host 127.0.0.1 --port 8000
 ```
 
-Open the application in a browser:
+Open the application in your browser:
 
 ```text
 http://127.0.0.1:8000
 ```
 
-The API will load the parser, vector store, and BM25 store during startup. First startup can take longer because model files may need to load into memory.
+The first startup can take longer because the application loads model and storage components.
 
-## Using the Web Interface
+## Web Interface
 
 ### Search
 
-Use the Search tab to find matching design assets by:
+The Search tab supports:
 
-- Text description
-- Uploaded reference image
-- Text and image together
+- Text-based design search
+- Image-based reverse search
+- Combined text and image search
 
-The result cards show a thumbnail, match score, confidence label, title, and description. Selecting a card opens the detailed metadata view.
+Search results include preview thumbnails, match confidence, file information, and generated descriptions.
 
 ### Gallery
 
-Use the Gallery tab to view all ingested items in the inventory. Each item includes a preview, category, title, and description.
+The Gallery tab shows all ingested inventory items. It provides a complete visual overview of the indexed design library.
 
-Admin actions are available from gallery cards:
+### Inventory Administration
 
-- Edit item display name, category, and description
-- Remove an item from the inventory
+Admin controls are available in the Gallery tab:
 
-Edits update both the vector metadata and the BM25 text index so future searches reflect the new metadata.
+- Edit item display name
+- Edit item category
+- Edit item description
+- Remove item from inventory
+
+Metadata updates are applied to both vector metadata and the BM25 search index.
 
 ### Ingestion
 
-Use the Ingestion tab to add new assets.
+The Ingestion tab supports:
 
-Supported ingestion modes:
+- Adding a folder path for bulk ingestion
+- Uploading a single image for indexing
 
-- Paste a local folder path to ingest all supported images in that folder
-- Upload a single image directly from the interface
-
-Supported image extensions include:
+Supported image formats:
 
 ```text
 .jpg, .jpeg, .jfif, .png, .bmp, .tif, .tiff, .gif, .webp, .svg
@@ -124,19 +161,19 @@ Supported image extensions include:
 
 ## API Endpoints
 
-### Status
+### System
 
 ```http
 GET /status
 ```
 
-Returns system readiness, model status, vector index count, and BM25 index count.
+Returns application readiness and index counts.
 
 ```http
 GET /diagnostics
 ```
 
-Returns detailed diagnostic information for model and storage components.
+Returns diagnostic information for model and storage components.
 
 ### Search
 
@@ -146,9 +183,9 @@ POST /search/hybrid
 
 Form fields:
 
-- `query`: text query, optional when an image is provided
-- `file`: image file, optional when a text query is provided
-- `top_k`: number of results to return
+- `query`: optional text query
+- `file`: optional image file
+- `top_k`: number of results
 
 ```http
 POST /search/text
@@ -157,7 +194,7 @@ POST /search/text
 Form fields:
 
 - `query`: text query
-- `top_k`: number of results to return
+- `top_k`: number of results
 
 ```http
 POST /search/image
@@ -166,7 +203,7 @@ POST /search/image
 Form fields:
 
 - `file`: image file
-- `top_k`: number of results to return
+- `top_k`: number of results
 
 ### Ingestion
 
@@ -176,13 +213,13 @@ POST /ingest/folder
 
 Form fields:
 
-- `folder_path`: local folder or image path
+- `folder_path`: local folder path or image path
 
 ```http
 GET /ingest/status/{job_id}
 ```
 
-Returns background ingestion job status.
+Returns the status of a background ingestion job.
 
 ```http
 POST /ingest/image
@@ -204,72 +241,97 @@ Returns all indexed inventory items.
 POST /inventory/{unique_id}
 ```
 
-Updates metadata for an indexed item.
+Updates metadata for an inventory item.
 
 Form fields:
 
 - `original_file`: display name
-- `category`: item category
+- `category`: category name
 - `description`: item description
 
 ```http
 DELETE /inventory/{unique_id}
 ```
 
-Removes an indexed item from the vector store and BM25 index.
+Removes an item from the vector store and BM25 index.
 
-## Ingesting Images from the Command Line
+## Command-Line Ingestion
 
-You can run ingestion directly:
+Run ingestion from the command line:
 
 ```bash
 python ingest.py
 ```
 
-By default, `ingest.py` uses the `test_images` folder. To ingest another folder through the API, use the web interface or call `/ingest/folder`.
+By default, `ingest.py` uses the `test_images` folder. You can also ingest folders from the web interface through the Ingestion tab.
 
-## Storage
+## Local Storage
 
-The project stores local indexes in:
+The application generates local storage folders during ingestion:
 
-- `qdrant_storage/` for vector data
-- `bm25_storage/` for keyword index data
+```text
+qdrant_storage/
+bm25_storage/
+```
 
-These folders are generated and updated during ingestion. Keep them if you want to preserve indexed inventory between runs.
+These folders contain generated index data and are ignored by Git. They are not required in the GitHub repository because they can be recreated by running ingestion again.
 
-## Development Notes
+## Git Ignore Policy
 
-- The web UI is a single HTML file served by FastAPI.
-- Qdrant runs in local embedded storage mode through `qdrant-client`.
-- BM25 metadata is stored as JSON under `bm25_storage`.
-- Search combines semantic vector retrieval, structural image reranking, and BM25 keyword matching depending on query type.
-- Uploaded single images are indexed with generated metadata and may not have a local file path thumbnail unless stored separately.
+The repository excludes generated and local-only files such as:
+
+```text
+__pycache__/
+*.pyc
+.vscode/
+Microsoft/
+qdrant_storage/
+bm25_storage/
+venv/
+.env
+```
+
+This keeps the repository clean and focused on source code.
 
 ## Troubleshooting
 
-### Server starts but search does not work
+### Search does not return results
 
-Check `/status` and confirm:
+Check the application status:
 
-- `clip_ready` is true
-- `vector_ready` is true
-- `bm25_indexed` is greater than zero after ingestion
+```text
+http://127.0.0.1:8000/status
+```
 
-### Ingestion skips files
+Confirm that:
 
-Files can be skipped when:
+- The parser is ready
+- The vector database is ready
+- Images have been ingested
+- BM25 index count is greater than zero after ingestion
+
+### Ingestion skips images
+
+Images may be skipped when:
 
 - The image is too small
 - The file is blank or corrupted
-- The image format is unsupported
-- The same file path was already indexed
+- The format is unsupported
+- The file path was already indexed
 - Vector generation failed
 
-### Vector database is locked or unavailable
+### Vector database is locked
 
-Make sure only one application process is using the local Qdrant storage folder at a time.
+Only one running process should use the local Qdrant storage folder at a time. Stop other running server processes and start the application again.
+
+## Repository
+
+GitHub repository:
+
+```text
+https://github.com/Arbaz-hai/design_management_library
+```
 
 ## License
 
-Add the appropriate license for your project before publishing this repository.
-
+No license has been added yet. Add a license before publishing this project for public or commercial use.
