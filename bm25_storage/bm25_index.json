@@ -1,0 +1,123 @@
+{
+  "documents": [
+    "bedroom_049.jpg Bedroom Bedroom bedroom_049.jpg a white bed sitting in a bedroom next to a window 7890fc37-8d6c-4c39-84f4-035410f2d952",
+    "bedroom_050.jpg living living bedroom_050.jpg a bedroom with a bed and a couch in it 213a8d60-2eb2-45e0-a32e-f576856cc479",
+    "exterior_002.jpg exterior exterior exterior_002.jpg a large white house with a wraparound porch dcebd717-d1ac-4baf-a22d-a42582364ee2",
+    "exterior_071.jpg living living exterior_071.jpg a living room filled with furniture and a flat screen tv 38d7c25c-15de-4b20-a969-be93bab00e9e",
+    "exterior_072.jpg exterior exterior exterior_072.jpg a white house with a brown roof and a porch 4199194b-1494-481d-91e4-5079b0b922d7",
+    "exterior_098.jpg living living exterior_098.jpg a living room filled with furniture and a painting on the wall 8e1c297d-722d-46ca-a647-3876d06d7cd4",
+    "exterior_099.jpg exterior exterior exterior_099.jpg a house on a street with trees in the background f8f8c4d0-6717-4e55-9528-875cc4b21c82",
+    "kitchen_039.jpg kitchen kitchen kitchen_039.jpg a wooden table topped with plates of food 8fbe9f7a-7fd2-4001-a9c4-bd4d5706e36f",
+    "kitchen_040.jpg kitchen kitchen kitchen_040.jpg a table topped with two bowls of food 79a9d4dd-4cbd-4132-81d1-c38a0f9efb15",
+    "living_room_021.jpg living living living_room_021.jpg a kitchen with white cabinets and black stools 291c1b6b-0da4-4ec7-85b8-1b2442308a45",
+    "living_room_022.jpg living living living_room_022.jpg a living room filled with furniture and plants 8b469ae7-0602-409d-9810-0398ad7a0b0d",
+    "living_room_023.jpg living living living_room_023.jpg a green couch sitting on top of a wooden floor 827b41cb-2a0e-4485-a067-0a2926c5d641",
+    "living_room_057.jpg living living living_room_057.jpg a living room with a yellow chair and a tv f3c10a95-fb41-46af-af6d-53f3206f2575"
+  ],
+  "metadata_list": [
+    {
+      "file_name": "bedroom_049.jpg",
+      "file_path": "test_images\\bedroom_049.jpg",
+      "category": "Bedroom",
+      "original_file": "bedroom_049.jpg",
+      "unique_id": "7890fc37-8d6c-4c39-84f4-035410f2d952",
+      "description": "a white bed sitting in a bedroom next to a window"
+    },
+    {
+      "file_name": "bedroom_050.jpg",
+      "file_path": "test_images\\bedroom_050.jpg",
+      "category": "living",
+      "original_file": "bedroom_050.jpg",
+      "unique_id": "213a8d60-2eb2-45e0-a32e-f576856cc479",
+      "description": "a bedroom with a bed and a couch in it"
+    },
+    {
+      "file_name": "exterior_002.jpg",
+      "file_path": "test_images\\exterior_002.jpg",
+      "category": "exterior",
+      "original_file": "exterior_002.jpg",
+      "unique_id": "dcebd717-d1ac-4baf-a22d-a42582364ee2",
+      "description": "a large white house with a wraparound porch"
+    },
+    {
+      "file_name": "exterior_071.jpg",
+      "file_path": "test_images\\exterior_071.jpg",
+      "category": "living",
+      "original_file": "exterior_071.jpg",
+      "unique_id": "38d7c25c-15de-4b20-a969-be93bab00e9e",
+      "description": "a living room filled with furniture and a flat screen tv"
+    },
+    {
+      "file_name": "exterior_072.jpg",
+      "file_path": "test_images\\exterior_072.jpg",
+      "category": "exterior",
+      "original_file": "exterior_072.jpg",
+      "unique_id": "4199194b-1494-481d-91e4-5079b0b922d7",
+      "description": "a white house with a brown roof and a porch"
+    },
+    {
+      "file_name": "exterior_098.jpg",
+      "file_path": "test_images\\exterior_098.jpg",
+      "category": "living",
+      "original_file": "exterior_098.jpg",
+      "unique_id": "8e1c297d-722d-46ca-a647-3876d06d7cd4",
+      "description": "a living room filled with furniture and a painting on the wall"
+    },
+    {
+      "file_name": "exterior_099.jpg",
+      "file_path": "test_images\\exterior_099.jpg",
+      "category": "exterior",
+      "original_file": "exterior_099.jpg",
+      "unique_id": "f8f8c4d0-6717-4e55-9528-875cc4b21c82",
+      "description": "a house on a street with trees in the background"
+    },
+    {
+      "file_name": "kitchen_039.jpg",
+      "file_path": "test_images\\kitchen_039.jpg",
+      "category": "kitchen",
+      "original_file": "kitchen_039.jpg",
+      "unique_id": "8fbe9f7a-7fd2-4001-a9c4-bd4d5706e36f",
+      "description": "a wooden table topped with plates of food"
+    },
+    {
+      "file_name": "kitchen_040.jpg",
+      "file_path": "test_images\\kitchen_040.jpg",
+      "category": "kitchen",
+      "original_file": "kitchen_040.jpg",
+      "unique_id": "79a9d4dd-4cbd-4132-81d1-c38a0f9efb15",
+      "description": "a table topped with two bowls of food"
+    },
+    {
+      "file_name": "living_room_021.jpg",
+      "file_path": "test_images\\living_room_021.jpg",
+      "category": "living",
+      "original_file": "living_room_021.jpg",
+      "unique_id": "291c1b6b-0da4-4ec7-85b8-1b2442308a45",
+      "description": "a kitchen with white cabinets and black stools"
+    },
+    {
+      "file_name": "living_room_022.jpg",
+      "file_path": "test_images\\living_room_022.jpg",
+      "category": "living",
+      "original_file": "living_room_022.jpg",
+      "unique_id": "8b469ae7-0602-409d-9810-0398ad7a0b0d",
+      "description": "a living room filled with furniture and plants"
+    },
+    {
+      "file_name": "living_room_023.jpg",
+      "file_path": "test_images\\living_room_023.jpg",
+      "category": "living",
+      "original_file": "living_room_023.jpg",
+      "unique_id": "827b41cb-2a0e-4485-a067-0a2926c5d641",
+      "description": "a green couch sitting on top of a wooden floor"
+    },
+    {
+      "file_name": "living_room_057.jpg",
+      "file_path": "test_images\\living_room_057.jpg",
+      "category": "living",
+      "original_file": "living_room_057.jpg",
+      "unique_id": "f3c10a95-fb41-46af-af6d-53f3206f2575",
+      "description": "a living room with a yellow chair and a tv"
+    }
+  ]
+}
