@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.vscode/
+Microsoft/
+qdrant_storage/
+bm25_storage/
+venv/
+.env
