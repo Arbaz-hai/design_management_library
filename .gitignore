@@ -4,5 +4,8 @@ __pycache__/
 Microsoft/
 qdrant_storage/
 bm25_storage/
+uploads/
 venv/
 .env
+library_data/
+ui/node_modules/

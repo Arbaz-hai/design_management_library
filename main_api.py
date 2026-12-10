@@ -150,6 +150,16 @@ def dynamic_hybrid_weights(query_text):
 
 @app.get("/")
 def serve_ui():
+    from studio.api import home
+    return home()
+
+
+from studio.api import install as install_studio
+install_studio(app)
+
+
+@app.get("/classic")
+def serve_classic_ui():
     return FileResponse("ui/index.html")
 
 
