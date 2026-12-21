@@ -548,6 +548,7 @@ function App() {
             </>
           )}
         </section>
+        <footer><small>&copy; 2026 Arbaz · <a href="https://github.com/Arbaz-hai/design_management_library/issues">Report a library issue</a></small></footer>
       </main>
       {active && <Details item={active} close={() => setActive(null)} />}{' '}
       {upload && (
