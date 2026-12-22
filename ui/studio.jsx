@@ -331,9 +331,9 @@ function App() {
               <FolderOpen size={16} /> Groups
             </button>
           </nav>
-          <button className="solid import" onClick={() => setUpload(true)}>
+          {!window.DML_HOSTED && <button className="solid import" onClick={() => setUpload(true)}>
             <Plus size={16} /> Import files
-          </button>
+          </button>}
         </div>
       </header>
       <main className="wrap">
@@ -466,7 +466,7 @@ function App() {
                     <X size={16} />
                   </button>
                 )}
-                <button
+                {!window.DML_HOSTED && <button
                   type="button"
                   className="icon"
                   aria-label={
@@ -480,7 +480,7 @@ function App() {
                   ) : (
                     <Mic size={18} />
                   )}
-                </button>
+                </button>}
                 <button className="solid">Search</button>
               </form>
               <div className="resultLine" role="status">

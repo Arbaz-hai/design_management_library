@@ -1,3 +1,4 @@
+import os
 import io
 import re
 from functools import lru_cache
@@ -147,3 +148,9 @@ install(app)
 @app.get("/")
 def home():
     return FileResponse(UI / "studio.html")
+
+if os.getenv("RENDER"):
+    from .google_login import install_google_login
+    from .hosted_catalog import seed
+    seed()
+    install_google_login(app)
