@@ -25,5 +25,5 @@ def seed():
             image.save(data, "PNG")
             add(db, original=save_blob(data.getvalue(), "originals", ".png"),
                 name=title+".png", view="Plan", title=title, category=category,
-                description=title+" architectural floor plan", origin="Portfolio drawing",
+                description=f"{category} floor plan. {title}.", origin="Portfolio drawing",
                 fmt="PNG", image=image)
