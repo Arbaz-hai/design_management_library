@@ -263,6 +263,32 @@ function App() {
       recorder.current.stop()
       return
     }
+    if (window.DML_HOSTED) {
+      const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
+      if (!Recognition) {
+        setError('Voice search is unavailable in this browser. Type a search instead.')
+        return
+      }
+      if (voice === 'recording') {
+        recorder.current?.stop()
+        return
+      }
+      try {
+        const speech = new Recognition()
+        recorder.current = speech
+        speech.lang = 'en-IN'
+        speech.onresult = event => search(event.results[0][0].transcript)
+        speech.onerror = () => setError('Could not hear your search. Check microphone access or type a query.')
+        speech.onend = () => { recorder.current = null; setVoice('') }
+        setError('')
+        speech.start()
+        setVoice('recording')
+      } catch (error) {
+        setVoice('')
+        setError(error.message)
+      }
+      return
+    }
     let stream
     try {
       setVoice('requesting')
@@ -466,7 +492,7 @@ function App() {
                     <X size={16} />
                   </button>
                 )}
-                {!window.DML_HOSTED && <button
+                {<button
                   type="button"
                   className="icon"
                   aria-label={
@@ -548,7 +574,7 @@ function App() {
             </>
           )}
         </section>
-        <footer><small>&copy; 2026 Arbaz · <a href="https://github.com/Arbaz-hai/design_management_library/issues">Report a library issue</a></small></footer>
+        <footer>{window.DML_HOSTED && <a href="/account">Account · </a>}<small>&copy; 2026 Arbaz · <a href="https://github.com/Arbaz-hai/design_management_library/issues">Report a library issue</a></small></footer>
       </main>
       {active && <Details item={active} close={() => setActive(null)} />}{' '}
       {upload && (

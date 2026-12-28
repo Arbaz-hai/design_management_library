@@ -1,4 +1,4 @@
-"""Google Identity Services gate for the hosted workspace."""
+"""Google Identity Services account linking for the hosted workspace."""
 import hmac
 import os
 import secrets
@@ -17,7 +17,7 @@ def install_google_login(app):
     cookie = "__Host-portfolio-account"
 
     @app.middleware("http")
-    async def require_account(request: Request, call_next):
+    async def optional_account(request: Request, call_next):
         if request.url.path == "/healthz":
             return PlainTextResponse("OK")
         if request.url.path == "/auth/google" and request.method == "POST":
@@ -32,17 +32,30 @@ def install_google_login(app):
             response = RedirectResponse("/", status_code=303)
             response.set_cookie(cookie, sessions.dumps(claims["sub"]), secure=True, httponly=True, samesite="lax", max_age=28800)
             return response
-        try:
-            sessions.loads(request.cookies.get(cookie, ""), max_age=28800)
-        except BadSignature:
-            if request.method != "GET" or "text/html" not in request.headers.get("accept", ""):
-                return PlainTextResponse("Sign in required.", status_code=401)
+        if request.url.path == "/account/logout" and request.method == "POST":
+            if request.headers.get("sec-fetch-site", "same-origin") != "same-origin":
+                return PlainTextResponse("Invalid origin", status_code=403)
+            response = RedirectResponse("/", status_code=303)
+            response.delete_cookie(cookie, secure=True, httponly=True)
+            return response
+        if request.url.path == "/account" and request.method == "GET":
+            try:
+                sessions.loads(request.cookies.get(cookie, ""), max_age=28800)
+            except BadSignature:
+                pass
+            else:
+                return HTMLResponse("""<meta name="viewport" content="width=device-width,initial-scale=1">
+                <title>Account</title><main style="margin:15vh auto;padding:2rem;max-width:30rem;font:1rem system-ui">
+                <h1>Google account connected</h1><p>This sign-in lasts up to eight hours on this device.</p>
+                <form method="post" action="/account/logout"><button>Sign out</button></form>
+                <a href="/">Return to app</a></main>""", headers={"Cache-Control": "no-store"})
             return HTMLResponse(f"""<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1">
             <title>Sign in | Design Management Library</title><main style="margin:15vh auto;padding:2rem;max-width:30rem;font:1rem system-ui">
             <h1>Design Management Library</h1><p>Browse architectural drawings and search the catalogue.</p>
+            <p>Sign in for this session only. You can also use the app as a guest.</p>
             <script src="https://accounts.google.com/gsi/client" async defer></script>
-            <div id="g_id_onload" data-client_id="{client_id}" data-login_uri="{os.environ['RENDER_EXTERNAL_URL']}/auth/google" data-ux_mode="redirect"></div>
-            <div class="g_id_signin" data-type="standard"></div></main></html>""", headers={"Cache-Control": "no-store"})
+            <div id="g_id_onload" data-client_id="{client_id}" data-login_uri="{os.environ['RENDER_EXTERNAL_URL']}/auth/google" data-auto_prompt="false" data-ux_mode="redirect"></div>
+            <div class="g_id_signin" data-type="standard"></div><p><a href="/">Continue as guest</a></p></main></html>""", headers={"Cache-Control": "no-store"})
         if request.url.path == "/library/upload":
             return PlainTextResponse("This shared catalogue is read-only.", status_code=403)
         return await call_next(request)
