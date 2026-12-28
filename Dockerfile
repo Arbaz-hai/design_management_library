@@ -1,6 +1,7 @@
 FROM node:22-bookworm-slim AS ui
 WORKDIR /src
 COPY ui/ .
+ENV ONNXRUNTIME_NODE_INSTALL_CUDA=skip
 RUN npm ci && npm run build && sed -i 's/<head>/<head><script>window.DML_HOSTED=true<\/script>/' studio.html
 FROM python:3.11-slim
 WORKDIR /app

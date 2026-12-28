@@ -231,7 +231,31 @@ function UploadForm({ close, refresh }) {
     </Modal>
   )
 }
+let voiceWorker
+async function localTranscript(blob) {
+  const decoded = await new OfflineAudioContext(1,16000,16000).decodeAudioData(await blob.arrayBuffer())
+  const samples = decoded.getChannelData(0)
+  if (!samples.some(n => Math.abs(n) > 0.004)) throw Error('No speech detected. Check microphone access.')
+  voiceWorker ??= new Worker('/studio-static/voice.js', {type:'module'})
+  return new Promise((resolve,reject) => {
+    const fail = () => {
+      clearTimeout(timeout)
+      voiceWorker.terminate()
+      voiceWorker = undefined
+      reject(Error('Whisper could not load. Switch off on-device voice or type your search.'))
+    }
+    const timeout = setTimeout(fail,150000)
+    voiceWorker.onerror = fail
+    voiceWorker.onmessage = ({data}) => {
+      clearTimeout(timeout)
+      if (data.error) return fail()
+      resolve({text:data.result.replace(/[.?!]+$/, '')})
+    }
+    voiceWorker.postMessage({samples})
+  })
+}
 function App() {
+  const [localVoice,setLocalVoice] = useState(!window.SpeechRecognition && !window.webkitSpeechRecognition)
   const [research, setResearch] = useState(false)
   const [index, setIndex] = useState(null)
   const [total, setTotal] = useState(0)
@@ -332,7 +356,7 @@ function App() {
       recorder.current.stop()
       return
     }
-    if (window.DML_HOSTED) {
+    if (window.DML_HOSTED && !localVoice) {
       const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
       if (!Recognition) {
         setError('Voice search is unavailable in this browser. Type a search instead.')
@@ -359,6 +383,7 @@ function App() {
       return
     }
     let stream
+    setError('')
     try {
       setVoice('requesting')
       stream = await navigator.mediaDevices.getUserMedia({ audio: true })
@@ -378,7 +403,7 @@ function App() {
             new Blob(chunks, { type: mic.mimeType }),
             'command.webm',
           )
-          const data = await api('/voice', { method: 'POST', body })
+          const data = window.DML_HOSTED ? await localTranscript(body.get('file')) : await api('/voice', { method: 'POST', body })
           if (data.text) search(data.text)
           else setError('No speech detected. Try recording again.')
         } catch (e) {
@@ -390,7 +415,7 @@ function App() {
       mic.start()
       timer.current = setTimeout(() => {
         if (mic.state === 'recording') mic.stop()
-      }, 60000)
+      }, window.DML_HOSTED ? 30000 : 60000)
     } catch (e) {
       stream?.getTracks().forEach((t) => t.stop())
       setVoice('')
@@ -584,6 +609,9 @@ function App() {
                 </button>}
                 <button className="solid">Search</button>
               </form>
+              {window.DML_HOSTED && <label style={{display:'block',fontSize:14,marginTop:14}}>
+                <input type="checkbox" checked={localVoice} disabled={!!voice} onChange={e=>setLocalVoice(e.target.checked)} /> On-device voice · Whisper English downloads on first use
+              </label>}
               <div className="resultLine" role="status">
                 {voice === 'recording'
                   ? 'Listening… press stop to search'

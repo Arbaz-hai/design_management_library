@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "@huggingface/transformers": "3.8.1",
     "lucide-react": "^1.89.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
@@ -9,6 +10,7 @@
     "esbuild": "^0.28.2"
   },
   "scripts": {
-    "build": "esbuild studio.jsx --bundle --minify --legal-comments=eof --outfile=dist/app.js"
+    "build": "esbuild studio.jsx --bundle --minify --legal-comments=eof --outfile=dist/app.js",
+    "prebuild": "node prepare-voice.mjs"
   }
 }
