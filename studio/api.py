@@ -154,3 +154,9 @@ if os.getenv("RENDER"):
     from .hosted_catalog import seed
     seed()
     install_google_login(app)
+
+
+    @app.get("/library/research")
+    def research_index():
+        return FileResponse(Path(__file__).with_name("research.json"),
+                            headers={"Cache-Control": "public, max-age=86400"})

@@ -66,7 +66,36 @@ function Modal({ close, children }) {
     </dialog>
   )
 }
+const source = 'FatimaSaadNaik/indoor-scenes-dataset'
+const viewer = 'https://huggingface.co/datasets/' + source + '/viewer/default/train?row='
+const previews = new Map()
+function ResearchImage({ item }) {
+  const ref = useRef(null)
+  const [url, setUrl] = useState(previews.get(item.row))
+  useEffect(() => {
+    if (url) return
+    const controller = new AbortController()
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      observer.disconnect()
+      const params = new URLSearchParams({dataset: source, config:'default', split:'train', offset:item.row, length:1})
+      fetch('https://datasets-server.huggingface.co/rows?' + params, {signal:controller.signal})
+        .then(r => r.json()).then(data => {
+          const row = data.rows[0].row
+          if (row.file_name !== item.name || !row.image.src.startsWith('https://')) throw Error()
+          if (previews.size >= 100) previews.clear()
+          previews.set(item.row, row.image.src)
+          setUrl(row.image.src)
+        }).catch(() => { if (!controller.signal.aborted) setUrl('failed') })
+    })
+    observer.observe(ref.current)
+    return () => { observer.disconnect(); controller.abort() }
+  }, [item.row, url])
+  if (!url || url === 'failed') return <div ref={ref} className="paper">{url ? 'Open source for image' : 'Loading preview…'}</div>
+  return <img src={url} alt={item.category} onError={() => { previews.delete(item.row); setUrl('failed') }} />
+}
 function ImageView({ item }) {
+  if (item.row != null) return <ResearchImage key={item.row} item={item} />
   return item.width ? (
     <img loading="lazy" src={media(item, 'preview')} alt={item.title} />
   ) : (
@@ -76,6 +105,12 @@ function ImageView({ item }) {
   )
 }
 function Details({ item, close }) {
+  if (item.row != null) return <Modal close={close}>
+    <div className="detailImage"><ImageView item={item} /></div>
+    <div className="details"><small>MIT Indoor Scenes · Research use only</small>
+    <h2>{item.category}</h2><p>{item.name}</p>
+    <a href={viewer + item.row} target="_blank" rel="noreferrer">View original dataset record ↗</a></div>
+  </Modal>
   return (
     <Modal close={close}>
       <div className="detailImage">
@@ -197,6 +232,9 @@ function UploadForm({ close, refresh }) {
   )
 }
 function App() {
+  const [research, setResearch] = useState(false)
+  const [index, setIndex] = useState(null)
+  const [total, setTotal] = useState(0)
   const [summary, setSummary] = useState({ count: 0, groups: [] }),
     [items, setItems] = useState([]),
     [hero, setHero] = useState(null),
@@ -214,17 +252,48 @@ function App() {
   const recorder = useRef(null),
     timer = useRef(null)
   useEffect(() => {
+    if (research) {
+      if (!index) {
+        api('/research').then(setIndex).catch(() => {setResearch(false); setError('Research index unavailable. Please retry.')})
+        return
+      }
+      const counts = new Map()
+      for (const [, , category] of index) counts.set(category, (counts.get(category) || 0) + 1)
+      setSummary({count:index.length, groups:[...counts].sort().map(([category,n]) => ({category,n}))})
+      return
+    }
+    let live = true
     api('/summary')
-      .then(setSummary)
+      .then(data => { if (live) setSummary(data) })
       .catch((e) => setError(e.message))
     api('/feature')
       .then(setHero)
       .catch(() => {})
-  }, [revision])
+    return () => { live = false }
+  }, [revision, research, index])
   useEffect(() => {
     let current = true
     setLoading(true)
     setError('')
+    if (research) {
+      if (!index) return
+      const skip = new Set('i me my we want need a an the is are there this that please show find with in of to and design house houses image images photos'.split(' '))
+      const terms = [...new Set(q.toLowerCase().match(/[a-z0-9]+/g) || [])].filter(t => !skip.has(t)).slice(0,18)
+      const matches = []
+      for (const [row,name,group,words] of index) {
+        if (category && group !== category) continue
+        const text = (groupName(group) + ' ' + words + ' ' + name).toLowerCase()
+        const score = terms.filter(t => t.length <= 3 ? text.split(/[^a-z0-9]+/).includes(t) : text.includes(t)).length
+        if (!terms.length || score) matches.push({row,name,category:group,score,id:'photo-'+row,format:'Research',title:'Interior'})
+      }
+      const exact = matches.filter(m => m.score === terms.length)
+      if (exact.length) matches.splice(0, matches.length, ...exact)
+      else matches.sort((a,b) => b.score - a.score)
+      setTotal(matches.length)
+      setItems(matches.slice(page*18,page*18+18))
+      setLoading(false)
+      return
+    }
     api(
       '/assets?' +
         new URLSearchParams({
@@ -247,7 +316,7 @@ function App() {
     return () => {
       current = false
     }
-  }, [q, category, page, revision])
+  }, [q, category, page, revision, research, index])
   function search(text) {
     setValue(text)
     setQ(text.trim())
@@ -331,7 +400,7 @@ function App() {
   const clusters = summary.clusters || []
   const selectedCluster = clusters.find((c) => 'cluster:' + c.id === category)
   const selectedLabel = selectedCluster?.label || groupName(category)
-  const count = selectedCluster
+  const count = research ? total : selectedCluster
     ? selectedCluster.n
     : category
       ? summary.groups.find((g) => g.category === category)?.n || 0
@@ -378,7 +447,7 @@ function App() {
               <i /> <span>{summary.groups.length} groups</span>
             </div>
           </div>
-          {hero && (
+          {hero && !research && (
             <button
               className="heroPhoto"
               onClick={() => setActive(hero)}
@@ -391,6 +460,12 @@ function App() {
             </button>
           )}
         </section>
+        {window.DML_HOSTED && <section style={{padding:'18px 0',display:'flex',alignItems:'center',gap:16,flexWrap:'wrap'}}>
+          <button className="solid" onClick={() => {reset(); setResearch(!research); setItems([]); setSummary({count:0, groups:[]})}}>
+            {research ? 'Back to floor plans' : 'Explore 15,482 research photos'}
+          </button>
+          <small>Research use only · <a href="https://web.mit.edu/torralba/www/indoor.html">MIT Indoor Scenes</a> · <a href={'https://huggingface.co/datasets/'+source}>Images served by Hugging Face</a></small>
+        </section>}
         <section className="workspace">
           <div className="sectionTitle">
             <div>
@@ -450,7 +525,7 @@ function App() {
                   </button>
                 ))}
               </div>
-              <h3>Visual clusters</h3>
+              {!research && <h3>Visual clusters</h3>}
               <div className="groups">
                 {clusters.map((c) => (
                   <button
@@ -517,7 +592,7 @@ function App() {
                     : loading
                       ? 'Loading assets…'
                       : q
-                        ? items.length + ' matches for “' + q + '”'
+                        ? (research ? total : items.length) + ' matches for “' + q + '”'
                         : count.toLocaleString() +
                           ' assets' +
                           (category
@@ -555,7 +630,7 @@ function App() {
               {!loading && !items.length && !error && (
                 <p>No matching assets. Try another room or object.</p>
               )}
-              {!q && count > 18 && (
+              {(!q || research) && count > 18 && (
                 <div className="pager">
                   <button disabled={!page} onClick={() => setPage(page - 1)}>
                     <ChevronLeft /> Previous
