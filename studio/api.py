@@ -22,6 +22,8 @@ router = APIRouter(prefix="/library")
 
 @router.get("/summary")
 def summary():
+    if os.getenv("RENDER"):
+        return hosted_catalog.summary()
     with connection() as db:
         groups = db.execute(
             "SELECT category,count(*) AS n FROM assets GROUP BY category ORDER BY n DESC"
@@ -68,6 +70,8 @@ def assets(
     explain: bool = False,
     similar: str = "",
 ):
+    if os.getenv("RENDER"):
+        return hosted_catalog.search(q,category,page,fmt,sort,explain)
     return retrieve(q, category, page, cluster, mode, fmt, sort, explain, similar)
 
 
@@ -277,6 +281,8 @@ def retrieve(
 
 @router.get("/feature")
 def feature():
+    if os.getenv("RENDER"):
+        return hosted_catalog.search("", "", 0, "", "rank", False)[0]
     with connection() as db:
         row = db.execute(
             f"SELECT {PUBLIC} FROM assets WHERE category IN ('Livingroom','Living room') "
@@ -287,6 +293,8 @@ def feature():
 
 @router.get("/assets/{uid}/{action}")
 def media(uid: str, action: str):
+    if os.getenv("RENDER"):
+        raise HTTPException(404)
     if action not in ("preview", "download"):
         raise HTTPException(404)
     with connection() as db:
@@ -360,10 +368,10 @@ def home():
 
 
 if os.getenv("RENDER"):
+    from . import hosted_catalog
     from .google_login import install_google_login
-    from .hosted_catalog import seed
 
-    seed()
+    hosted_catalog.catalogue()
     install_google_login(app)
 
     @app.get("/library/research")

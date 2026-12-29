@@ -145,6 +145,8 @@ function ResearchImage({ item }) {
   return (
     <img
       src={url}
+      loading="lazy"
+      decoding="async"
       alt={item.category}
       onError={() => {
         previews.delete(item.row);
@@ -331,7 +333,14 @@ function useSaved(key, initial) {
   const k = "dml.v1." + key;
   const [x, set] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem(k)) ?? initial;
+      const data = JSON.parse(localStorage.getItem(k)) ?? initial;
+      if (hosted && Array.isArray(data)) {
+        const keep = (a) => a.row != null;
+        if (key === "recent" || key === "favorites") return data.filter(keep);
+        if (key === "collections")
+          return data.map((c) => ({ ...c, items: c.items.filter(keep) }));
+      }
+      return data;
     } catch {
       return initial;
     }
@@ -411,7 +420,9 @@ function Analytics({ stats, activity, sets }) {
       <div className="kpis">
         {[
           ["Indexed views", stats.count],
-          ["Vectors", stats.vectors],
+          hosted
+            ? ["Categories", stats.groups.length]
+            : ["Vectors", stats.vectors],
           ["Collections", sets.length],
           ["Searches", activity.length],
         ].map(([k, v]) => (
@@ -494,10 +505,8 @@ function App() {
     [mode, choose] = useState("hybrid"),
     [sort, order] = useState("rank"),
     [page, setPage] = useState(0),
-    [source, setSource] = useState("catalog"),
     [ref, reference] = useState(null);
-  const [index, setIndex] = useState(null),
-    [result, update] = useState({ items: [], total: 0 }),
+  const [result, update] = useState({ items: [], total: 0 }),
     [busy, loading] = useState(true),
     [error, setError] = useState(""),
     [active, inspect] = useState(null),
@@ -508,7 +517,6 @@ function App() {
     [right, panel] = useState(false);
   const [style, layout] = useSaved("layout", "grid"),
     [size, resize] = useSaved("size", 235),
-    [theme, setTheme] = useSaved("theme", "dark"),
     [recent, remember] = useSaved("recent", []),
     [favorites, star] = useSaved("favorites", []),
     [tags, tag] = useSaved("tags", {}),
@@ -527,7 +535,7 @@ function App() {
     timer = useRef(null),
     input = useRef(),
     file = useRef();
-  const research = source === "research",
+  const research = hosted,
     home = screen === "Overview",
     local = ["Favorites", "Recent Files", "Collections"].includes(screen),
     close = () => show("");
@@ -566,7 +574,7 @@ function App() {
     reset();
     filter(false);
     setScreen(s);
-    setSource("catalog");
+
     window.scrollTo(0, 0);
     if (s === "AI Search") requestAnimationFrame(() => input.current?.focus());
   }
@@ -630,21 +638,7 @@ function App() {
       .then(summary)
       .catch((e) => setError(e.message));
   }, [revision]);
-  useEffect(() => {
-    if (!research || index) return;
-    api("/research")
-      .then(setIndex)
-      .catch(() => {
-        setSource("catalog");
-        show("unavailable");
-      });
-  }, [research, index, revision]);
-  const groups = React.useMemo(() => {
-    if (!research) return stats.groups;
-    const counts = new Map();
-    for (const [, , c] of index || []) counts.set(c, 1 + (counts.get(c) || 0));
-    return Array.from(counts, ([category, n]) => ({ category, n }));
-  }, [research, index, stats]);
+  const groups = stats.groups;
   useEffect(() => {
     let alive = true;
     document.querySelector(".desk")?.scrollTo(0, 0);
@@ -654,54 +648,13 @@ function App() {
     async function run() {
       const start = performance.now();
       let data;
-      if (local || research) {
+      if (local) {
         let matches =
           screen === "Favorites"
             ? favorites
             : screen === "Recent Files"
               ? recent
               : current?.items || [];
-        if (research) {
-          if (!index) return;
-          const skip = new Set(
-            "i me my we want need a an the is are there this that please show find with in of to and design house houses image images photos".split(
-              " ",
-            ),
-          );
-          const terms = [...new Set(q.toLowerCase().match(/[a-z0-9]+/g) || [])]
-            .filter((t) => !skip.has(t))
-            .slice(0, 18);
-          matches = [];
-          for (const [row, name, group, words] of index) {
-            if (category && group !== category) continue;
-            const text = (
-              groupName(group) +
-              " " +
-              words +
-              " " +
-              name
-            ).toLowerCase();
-            const score = terms.filter((t) =>
-              t.length <= 3
-                ? text.split(/[^a-z0-9]+/).includes(t)
-                : text.includes(t),
-            ).length;
-            if (!terms.length || score)
-              matches.push({
-                row,
-                name,
-                category: group,
-                score,
-                id: "photo-" + row,
-                format: "Research",
-                title: group,
-                description: words,
-              });
-          }
-          const exact = matches.filter((m) => m.score === terms.length);
-          if (exact.length) matches = exact;
-          else matches.sort((a, b) => b.score - a.score);
-        }
         matches = [...matches];
         if (sort === "name")
           matches.sort((a, b) => a.name.localeCompare(b.name));
@@ -710,7 +663,7 @@ function App() {
         data = {
           items: matches.slice(page * 18, page * 18 + 18),
           total: matches.length,
-          method: research ? "Research keywords" : "On this device",
+          method: "On this device",
         };
       } else {
         const params = new URLSearchParams({
@@ -773,8 +726,7 @@ function App() {
     sort,
     page,
     revision,
-    source,
-    index,
+
     screen,
     local ? favorites : null,
     screen === "Recent Files" ? recent : null,
@@ -871,11 +823,19 @@ function App() {
       DML
     </button>
   );
-  const suggestions = [
-    "Kitchen with a table",
-    "Living room with window seat",
-    "Two-bedroom apartment layout",
-  ];
+  const suggestions = hosted
+    ? [
+        "Living room",
+        "Wooden table",
+        "Kitchen island",
+        "Bookstore",
+        "Warehouse",
+      ]
+    : [
+        "Kitchen with a table",
+        "Living room with window seat",
+        "Two-bedroom apartment layout",
+      ];
   const bar = (
     <form
       className="search"
@@ -997,7 +957,7 @@ function App() {
             {a.format} ·{" "}
             {a.evidence
               ? "Rank " + a.evidence.rank.toFixed(3)
-              : tags[a.id] || a.category}
+              : tags[a.id] || (a.row != null ? "#" + a.row : a.category)}
           </small>
         </button>
         <Icon
@@ -1094,7 +1054,7 @@ function App() {
         <button
           onClick={() => {
             go("Design Library");
-            if (active.row != null) setSource("research");
+
             cat(active.category);
           }}
         >
@@ -1121,7 +1081,10 @@ function App() {
         <ImageView item={active} />
       </button>
       <h2>{title(active)}</h2>
-      <p>{active.description}</p>
+      <p>
+        {active.row != null ? "Indexed keywords · " : ""}
+        {active.description}
+      </p>
       <label>
         Personal tags · this browser
         <input
@@ -1207,7 +1170,7 @@ function App() {
   const status = (
     <div className="bar">
       <span className="dot" />
-      <small>{stats.count.toLocaleString()} INDEXED VIEWS</small>
+      <small>{stats.count.toLocaleString("en-US")} INDEXED RECORDS</small>
     </div>
   );
   const commands = pages.filter(([s]) =>
@@ -1231,7 +1194,7 @@ function App() {
       className={"gallery " + (home ? "grid" : style)}
       style={{ "--size": size + "px" }}
     >
-      {(home ? items.slice(0, 4) : items).map(card)}
+      {(home ? items.slice(0, hosted ? 8 : 4) : items).map(card)}
     </div>
   ) : (
     <p>
@@ -1242,7 +1205,7 @@ function App() {
     </p>
   );
   return (
-    <div className={theme}>
+    <div className="studioWhite">
       <input
         ref={file}
         hidden
@@ -1268,46 +1231,92 @@ function App() {
             </button>
           </header>
           <main className="landing">
-            <section className="hero">
-              <div>
-                <small className="tag">
-                  <span className="dot" /> DESIGN MANAGEMENT LIBRARY
-                </small>
-                <h1>
-                  Every Design.
-                  <br />
-                  <em>Instantly Discoverable.</em>
-                </h1>
+            {hosted ? (
+              <section className="discover">
+                <small className="tag">DESIGN MANAGEMENT LIBRARY</small>
+                <h1>Explore interior spaces.</h1>
                 <p>
-                  Discover, organize, and retrieve architectural designs,
-                  engineering drawings, and creative assets through intelligent
-                  multimodal AI search.
+                  {stats.count
+                    ? stats.count.toLocaleString("en-US") +
+                      " photographs across " +
+                      stats.groups.length +
+                      " categories"
+                    : "Loading the research catalogue…"}{" "}
+                  · MIT Indoor Scenes · Research use only
                 </p>
-                <div className="bar">
-                  <button
-                    className="solid"
-                    onClick={() => go("Design Library")}
-                  >
-                    Explore Design Library <ArrowRight />
-                  </button>
-                  {upload}
-                </div>
-              </div>
-              <Blueprint />
-            </section>
-            <section className="demo">
-              <small>
-                SEARCH PREVIEW / {stats.semantic ? "HYBRID" : "KEYWORDS"}
-              </small>
-              {bar}
-              {msg}
-              {suggestionsBar}
-            </section>
+                {bar}
+                {msg}
+                {suggestionsBar}
+              </section>
+            ) : (
+              <>
+                <section className="hero">
+                  <div>
+                    <small className="tag">
+                      <span className="dot" /> DESIGN MANAGEMENT LIBRARY
+                    </small>
+                    <h1>
+                      Every Design.
+                      <br />
+                      <em>Instantly Discoverable.</em>
+                    </h1>
+                    <p>
+                      Discover, organize, and retrieve architectural designs,
+                      engineering drawings, and creative assets through
+                      intelligent multimodal AI search.
+                    </p>
+                    <div className="bar">
+                      <button
+                        className="solid"
+                        onClick={() => go("Design Library")}
+                      >
+                        Explore Design Library <ArrowRight />
+                      </button>
+                      {upload}
+                    </div>
+                  </div>
+                  <Blueprint />
+                </section>
+                <section className="demo">
+                  <small>
+                    SEARCH PREVIEW / {stats.semantic ? "HYBRID" : "KEYWORDS"}
+                  </small>
+                  {bar}
+                  {msg}
+                  {suggestionsBar}
+                </section>
+              </>
+            )}
             <div className="bar">
-              <h2>Inside the library</h2>
-              {status}
+              <h2>{hosted ? "Browse by space" : "Inside the library"}</h2>
+              {hosted ? (
+                <button className="solid" onClick={() => go("Design Library")}>
+                  Explore Design Library <ArrowRight />
+                </button>
+              ) : (
+                status
+              )}
             </div>
             {gallery}
+            {hosted && (
+              <div className="categoryIndex">
+                <h2>All categories</h2>
+                <div>
+                  {stats.groups.map(({ category, n }) => (
+                    <button
+                      key={category}
+                      onClick={() => {
+                        go("Design Library");
+                        cat(category);
+                      }}
+                    >
+                      {groupName(category)}
+                      <small>{n}</small>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <section id="pipeline">
               <Pipeline stats={stats} />
             </section>
@@ -1420,8 +1429,13 @@ function App() {
                   <h1>Indexing status</h1>
                   {status}
                   <p>
-                    {stats.vectors.toLocaleString()} stored vectors ·{" "}
-                    {stats.clusters.length} visual clusters
+                    {hosted
+                      ? "MIT Indoor Scenes · Research only"
+                      : stats.vectors.toLocaleString() + " stored vectors"}{" "}
+                    ·{" "}
+                    {hosted
+                      ? stats.groups.length + " categories"
+                      : stats.clusters.length + " visual clusters"}
                   </p>
                   <Pipeline stats={stats} />
                   {upload}
@@ -1429,16 +1443,7 @@ function App() {
               ) : screen === "Settings" ? (
                 <>
                   <h1>Settings</h1>
-                  <label>
-                    Appearance{" "}
-                    <select
-                      value={theme}
-                      onChange={(e) => setTheme(e.target.value)}
-                    >
-                      <option value="dark">Dark</option>
-                      <option value="light">Light</option>
-                    </select>
-                  </label>
+                  <p>White workspace · Always on</p>
                   {hosted && (
                     <label>
                       <input
@@ -1470,19 +1475,7 @@ function App() {
                 <>
                   <div className="bar">
                     <h1>{current?.name || screen}</h1>
-                    {hosted && !local && (
-                      <select
-                        aria-label="Catalogue"
-                        value={source}
-                        onChange={(e) => {
-                          reset();
-                          setSource(e.target.value);
-                        }}
-                      >
-                        <option value="catalog">Public drawings</option>
-                        <option value="research">MIT research index</option>
-                      </select>
-                    )}
+                    {hosted && !local && status}
                   </div>
                   {screen === "Collections" && !current ? (
                     <>
@@ -1697,7 +1690,7 @@ function App() {
                         <small role="status">
                           {busy
                             ? "SEARCHING…"
-                            : result.total.toLocaleString() +
+                            : result.total.toLocaleString("en-US") +
                               " " +
                               ((q || ref) && !research
                                 ? "TOP RESULTS"
@@ -1781,11 +1774,6 @@ function App() {
             Use a model-enabled local library for reference search. No file was
             sent.
           </p>
-        </Modal>
-      )}
-      {modal === "unavailable" && (
-        <Modal close={close}>
-          Research index unavailable. Select it again to retry.
         </Modal>
       )}
       {modal === "actions" && (

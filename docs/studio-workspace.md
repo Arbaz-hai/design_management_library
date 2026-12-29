@@ -10,7 +10,7 @@ The default /library/assets response remains an array. With explain=true, caller
 
 Studio uses local quantized CLIP ViT-B/32 and SQLite when the model files and vectors exist. The classic API has its own retrieval stack and is unchanged. Reference files sent to /library/similarity are decoded in memory and are not added to the catalogue. Choose PNG, JPEG or WebP up to 12 MiB and 25 megapixels.
 
-The shared hosted catalogue disallows uploads and reference file searches. Its drawings use keyword matching. Research results use derived keywords and original source links and require research-only use. No 3D CAD viewer is included. DXF and compatible DWG imports generate 2D snapshots. IFC is indexed as text.
+The shared hosted catalogue opens directly on the MIT Indoor Scenes index in a white workspace. It disallows uploads and reference file searches. Its API pages through 18 records at a time, rotating categories for discovery. Research results use derived keywords and original source links and require research-only use. No 3D CAD viewer is included. DXF and compatible DWG imports generate 2D snapshots. IFC is indexed as text.
 
 ## Verification
 

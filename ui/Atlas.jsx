@@ -211,38 +211,62 @@ export function Blueprint() {
   );
 }
 export function Pipeline({ stats }) {
-  const stages = [
-    [
-      Box,
-      "Source",
-      "Images and rendered sheets produce previews. IFC files are indexed as text.",
-    ],
-    [
-      Database,
-      "Index",
-      stats.vectors
-        ? stats.vectors.toLocaleString() +
-          " vectors · CLIP ViT-B/32 · " +
-          stats.dimensions +
-          " dimensions. Studio stores normalized vectors and FTS5 captions in SQLite."
-        : "SQLite FTS5 captions are searchable. No image vectors in this catalogue.",
-    ],
-    [
-      Workflow,
-      "Retrieve",
-      "Text matches use BM25 with phrase and synonym weighting. With model files and indexed vectors, CLIP adds cosine similarity. The separate classic API uses Qdrant.",
-    ],
-    [
-      ScanSearch,
-      "Rank",
-      "Studio returns up to five distinct source views for ranked queries. Open Why this result? to inspect the available scores.",
-    ],
-  ];
+  const stages = window.DML_HOSTED
+    ? [
+        [
+          Box,
+          "Source",
+          "MIT Indoor Scenes photographs stay with the original source. Use the record link to inspect an original for research.",
+        ],
+        [
+          Database,
+          "Index",
+          stats.count.toLocaleString("en-US") +
+            " research references, indexed by category, file name and derived keywords.",
+        ],
+        [
+          Workflow,
+          "Retrieve",
+          "Filter by room type or enter words that describe the interior. The public catalogue uses keyword matching.",
+        ],
+        [
+          ScanSearch,
+          "Rank",
+          "Results matching all search terms appear first. When there is no complete match, results are ordered by the number of matched terms.",
+        ],
+      ]
+    : [
+        [
+          Box,
+          "Source",
+          "Images and rendered sheets produce previews. IFC files are indexed as text.",
+        ],
+        [
+          Database,
+          "Index",
+          stats.vectors
+            ? stats.vectors.toLocaleString() +
+              " vectors · CLIP ViT-B/32 · " +
+              stats.dimensions +
+              " dimensions. Studio stores normalized vectors and FTS5 captions in SQLite."
+            : "SQLite FTS5 captions are searchable. No image vectors in this catalogue.",
+        ],
+        [
+          Workflow,
+          "Retrieve",
+          "Text matches use BM25 with phrase and synonym weighting. With model files and indexed vectors, CLIP adds cosine similarity. The separate classic API uses Qdrant.",
+        ],
+        [
+          ScanSearch,
+          "Rank",
+          "Studio returns up to five distinct source views for ranked queries. Open Why this result? to inspect the available scores.",
+        ],
+      ];
   const [i, set] = useState(1);
   return (
     <section className="pipeline">
       <small>RETRIEVAL / STUDIO</small>
-      <h2>From drawing to discovery</h2>
+      <h2>How discovery works</h2>
       <div className="flow">
         {stages.map(([Icon, title], j) => (
           <button key={title} aria-pressed={i === j} onClick={() => set(j)}>
