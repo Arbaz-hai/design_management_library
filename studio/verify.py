@@ -56,7 +56,15 @@ def run():
             item = upload("Kitchen drawing.png", png)["ids"][0]
             assert client.get(f"/library/assets/{item}/download").content == png
             assert client.get(f"/library/assets/{item}/preview").headers["content-type"] == "image/jpeg"
-            assert upload("Kitchen drawing.png", png)["ids"] == [item]
+            retry = upload("Kitchen drawing.png", png)
+            assert retry["ids"] == [item] and retry["new_views"] == 0
+            for mode, expected in (("semantic", {"clip"}), ("keyword", {"bm25"}), ("hybrid", {"clip","bm25"})):
+                data = client.get("/library/assets", params={"mode":mode,"q":"kitchen","explain":True,"fmt":"PNG"}).json()
+                assert data["total"] == 1 and expected <= data["items"][0]["evidence"].keys()
+            match = client.post("/library/similarity",files={"file":("ref.png",png)}).json()["items"][0]
+            assert match["id"] == item and match["evidence"]["clip"] > 0.99
+            assert client.post("/library/similarity", files={"file":("bad.png",b"broken")}).status_code == 422
+            assert client.get("/library/assets",params={"similar":item}).json() == []
             image = client.get("/library/assets").json()[0]
             assert image["category"] == "Kitchen" and "table" in image["description"]
             print("PNG audit:", image["title"], image["description"])

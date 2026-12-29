@@ -7,7 +7,7 @@ import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 
-from PIL import Image, ImageOps
+from PIL import ImageOps
 
 ROOT = Path(os.environ.get("DML_LIBRARY", Path(__file__).resolve().parents[1] / "library_data")).resolve()
 ROOT.mkdir(parents=True, exist_ok=True)
@@ -59,7 +59,7 @@ def save_blob(data, folder, suffix):
 
 
 def add(db, *, original, name, view, title, category, description, origin, fmt,
-        image=None, embedding=None):
+        image=None, embedding=None, created=None):
     uid = hashlib.sha256(f"{original.name}|{name}|{view}".encode()).hexdigest()
     width = height = 0
     preview = ""
@@ -70,9 +70,11 @@ def add(db, *, original, name, view, title, category, description, origin, fmt,
         buf = io.BytesIO()
         image.save(buf, "JPEG", quality=83)
         preview = str(save_blob(buf.getvalue(), "previews", ".jpg").relative_to(ROOT))
-    db.execute("INSERT OR IGNORE INTO assets VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+    inserted = db.execute("INSERT OR IGNORE INTO assets VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                (uid, name, view, title, category, description, origin, fmt, width, height,
                 original.stat().st_size, str(original.relative_to(ROOT)), preview, embedding))
+    if created is not None and inserted.rowcount:
+        created.append(uid)
     if embedding is not None:
         import numpy as np
         centers = db.execute("SELECT id, center FROM clusters").fetchall()
@@ -84,7 +86,7 @@ def add(db, *, original, name, view, title, category, description, origin, fmt,
 
 
 def keywords(query):
-    stop = set("i me my we want need a an the is are there this that please show find with in of to and design house houses room image images photos".split())
+    stop = {"i", "me", "my", "we", "want", "need", "a", "an", "the", "is", "are", "there", "this", "that", "please", "show", "find", "with", "in", "of", "to", "and", "design", "house", "houses", "room", "image", "images", "photos"}
     return list(dict.fromkeys(w for w in re.findall(r"[\w]+", query.lower()) if w not in stop))[:18]
 
 

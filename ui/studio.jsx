@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react'
-import { createRoot } from 'react-dom/client'
+import React, { useEffect, useRef, useState } from "react";
+import { createRoot } from "react-dom/client";
 import {
   Layers3,
   Mic,
@@ -16,45 +16,70 @@ import {
   LayoutGrid,
   FolderOpen,
   LoaderCircle,
-} from 'lucide-react'
-import './studio.css'
+} from "lucide-react";
+import {
+  ArrowRight,
+  ImagePlus,
+  PanelLeft,
+  PanelRight,
+  ScanSearch,
+  Heart,
+  House,
+  History,
+  Bookmark,
+  ChartNoAxesColumn,
+  Settings,
+  Database,
+  FolderPlus,
+  Maximize,
+  Minus,
+  Ellipsis,
+  Files,
+  Box,
+  SlidersHorizontal,
+  Columns3,
+  List,
+} from "lucide-react";
+import { Blueprint, Pipeline } from "./Atlas";
+import "./studio.css";
 
-const endpoint = '/library'
-const media = (item, type) => endpoint + '/assets/' + item.id + '/' + type
+const endpoint = "/library";
+const media = (item, type) => endpoint + "/assets/" + item.id + "/" + type;
 const groupName = (name) =>
   ({
-    Livingroom: 'Living room',
-    Grocerystore: 'Grocery store',
-    Waitingroom: 'Waiting room',
-    Trainstation: 'Train station',
-    Laboratorywet: 'Wet laboratory',
-    Kindergarden: 'Kindergarten',
-    Prisoncell: 'Prison cell',
-    Dentaloffice: 'Dental office',
-  })[name] || name
+    Livingroom: "Living room",
+    Grocerystore: "Grocery store",
+    Waitingroom: "Waiting room",
+    Trainstation: "Train station",
+    Laboratorywet: "Wet laboratory",
+    Kindergarden: "Kindergarten",
+    Prisoncell: "Prison cell",
+    Dentaloffice: "Dental office",
+  })[name] || name;
 async function api(path, options) {
-  const r = await fetch(endpoint + path, options)
-  const data = await r.json()
-  if (!r.ok) throw Error(data.detail || 'The request failed.')
-  return data
+  const r = await fetch(endpoint + path, options);
+  const data = await r.json();
+  if (!r.ok) throw Error(data.detail || "The request failed.");
+  return data;
 }
 
 function Modal({ close, children }) {
-  const ref = useRef(null)
+  const ref = useRef(null);
   useEffect(() => {
-    const el = ref.current
-    el.showModal()
-    return () => el.close()
-  }, [])
+    const el = ref.current;
+    el.showModal();
+    return () => el.close();
+  }, []);
   return (
     <dialog
+      aria-label="Design workspace dialog"
       ref={ref}
       onCancel={(e) => {
-        e.preventDefault()
-        close()
+        e.preventDefault();
+        close();
       }}
       onClick={(e) => {
-        if (e.target === ref.current) close()
+        if (e.target === ref.current) close();
       }}
     >
       <div className="modalInner">
@@ -64,121 +89,126 @@ function Modal({ close, children }) {
         {children}
       </div>
     </dialog>
-  )
+  );
 }
-const source = 'FatimaSaadNaik/indoor-scenes-dataset'
-const viewer = 'https://huggingface.co/datasets/' + source + '/viewer/default/train?row='
-const previews = new Map()
+const source = "FatimaSaadNaik/indoor-scenes-dataset";
+const viewer =
+  "https://huggingface.co/datasets/" + source + "/viewer/default/train?row=";
+const previews = new Map();
 function ResearchImage({ item }) {
-  const ref = useRef(null)
-  const [url, setUrl] = useState(previews.get(item.row))
+  const ref = useRef(null);
+  const [url, setUrl] = useState(previews.get(item.row));
   useEffect(() => {
-    if (url) return
-    const controller = new AbortController()
+    if (url) return;
+    const controller = new AbortController();
     const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return
-      observer.disconnect()
-      const params = new URLSearchParams({dataset: source, config:'default', split:'train', offset:item.row, length:1})
-      fetch('https://datasets-server.huggingface.co/rows?' + params, {signal:controller.signal})
-        .then(r => r.json()).then(data => {
-          const row = data.rows[0].row
-          if (row.file_name !== item.name || !row.image.src.startsWith('https://')) throw Error()
-          if (previews.size >= 100) previews.clear()
-          previews.set(item.row, row.image.src)
-          setUrl(row.image.src)
-        }).catch(() => { if (!controller.signal.aborted) setUrl('failed') })
-    })
-    observer.observe(ref.current)
-    return () => { observer.disconnect(); controller.abort() }
-  }, [item.row, url])
-  if (!url || url === 'failed') return <div ref={ref} className="paper">{url ? 'Open source for image' : 'Loading preview…'}</div>
-  return <img src={url} alt={item.category} onError={() => { previews.delete(item.row); setUrl('failed') }} />
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      const params = new URLSearchParams({
+        dataset: source,
+        config: "default",
+        split: "train",
+        offset: item.row,
+        length: 1,
+      });
+      fetch("https://datasets-server.huggingface.co/rows?" + params, {
+        signal: controller.signal,
+      })
+        .then((r) => r.json())
+        .then((data) => {
+          const row = data.rows[0].row;
+          if (
+            row.file_name !== item.name ||
+            !row.image.src.startsWith("https://")
+          )
+            throw Error();
+          if (previews.size >= 100) previews.clear();
+          previews.set(item.row, row.image.src);
+          setUrl(row.image.src);
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) setUrl("failed");
+        });
+    });
+    observer.observe(ref.current);
+    return () => {
+      observer.disconnect();
+      controller.abort();
+    };
+  }, [item.row, url]);
+  if (!url || url === "failed")
+    return (
+      <div ref={ref} className="paper">
+        {url ? "Open source for image" : "Loading preview…"}
+      </div>
+    );
+  return (
+    <img
+      src={url}
+      alt={item.category}
+      onError={() => {
+        previews.delete(item.row);
+        setUrl("failed");
+      }}
+    />
+  );
 }
 function ImageView({ item }) {
-  if (item.row != null) return <ResearchImage key={item.row} item={item} />
+  if (item.row != null) return <ResearchImage key={item.row} item={item} />;
   return item.width ? (
-    <img loading="lazy" src={media(item, 'preview')} alt={item.title} />
+    <img
+      loading="lazy"
+      decoding="async"
+      src={media(item, "preview")}
+      alt={item.title}
+    />
   ) : (
     <div className="paper">
-      <FileText size={46} />
+      <FileText size={46} /> File information only
     </div>
-  )
-}
-function Details({ item, close }) {
-  if (item.row != null) return <Modal close={close}>
-    <div className="detailImage"><ImageView item={item} /></div>
-    <div className="details"><small>MIT Indoor Scenes · Research use only</small>
-    <h2>{item.category}</h2><p>{item.name}</p>
-    <a href={viewer + item.row} target="_blank" rel="noreferrer">View original dataset record ↗</a></div>
-  </Modal>
-  return (
-    <Modal close={close}>
-      <div className="detailImage">
-        <ImageView item={item} />
-      </div>
-      <div className="details">
-        <small>{groupName(item.category)}</small>
-        <h2>{groupName(item.title.replace('Interior · ', ''))}</h2>
-        <p>{item.description}</p>
-        <dl>
-          {Object.entries({
-            'Original file': item.name,
-            View: item.view,
-            Format: item.format,
-            Dimensions: item.width
-              ? item.width + ' × ' + item.height + ' px'
-              : '',
-            Source: item.origin,
-            Size: Math.ceil(item.bytes / 1024).toLocaleString() + ' KB',
-          })
-            .filter(([, v]) => v)
-            .map(([k, v]) => (
-              <React.Fragment key={k}>
-                <dt>{k}</dt>
-                <dd>{v}</dd>
-              </React.Fragment>
-            ))}
-        </dl>
-        <a className="solid" href={media(item, 'download')} download>
-          <Download size={16} /> Download original
-        </a>
-      </div>
-    </Modal>
-  )
+  );
 }
 function UploadForm({ close, refresh }) {
   const [files, setFiles] = useState([]),
     [log, setLog] = useState([]),
-    [busy, setBusy] = useState(false)
-  const input = useRef(null)
+    [busy, setBusy] = useState(false);
+  const input = useRef(null);
   async function run() {
-    setBusy(true)
-    setLog([])
+    setBusy(true);
+    setLog([]);
+    const failed = [];
+    input.current.value = "";
     for (const file of files) {
       try {
-        const body = new FormData()
-        body.append('file', file)
-        const data = await api('/upload', { method: 'POST', body })
+        if (!file.size || file.size > 104857600)
+          throw Error("Choose a nonempty file up to 100 MB.");
+        const body = new FormData();
+        body.append("file", file);
+        const data = await api("/upload", { method: "POST", body });
+        if (!data.indexed) failed.push(file);
         setLog((old) => [
           ...old,
           file.name +
-            ' — ' +
-            data.indexed +
-            ' indexed. ' +
-            data.issues.join(' '),
-        ])
+            " — " +
+            data.new_views +
+            " new views, " +
+            (data.indexed - data.new_views) +
+            " already indexed. " +
+            data.issues.join(" "),
+        ]);
       } catch (e) {
-        setLog((old) => [...old, file.name + ' — ' + e.message])
+        failed.push(file);
+        setLog((old) => [...old, file.name + " — " + e.message]);
       }
     }
-    setBusy(false)
-    setFiles([])
-    refresh()
+    setBusy(false);
+    setFiles(failed);
+    refresh();
   }
   return (
     <Modal
       close={() => {
-        if (!busy) close()
+        if (!busy) close();
       }}
     >
       <div className="details">
@@ -186,7 +216,8 @@ function UploadForm({ close, refresh }) {
         <h2>Import files</h2>
         <p>
           Upload images, ZIP archives, DWG or DXF drawings, PDFs, DOCX
-          documents, and CSV schedules.
+          documents, IFC text and CSV schedules. DWG requires LibreDWG. Files
+          are visible to everyone with access to this server.
         </p>
         <button
           className="drop"
@@ -194,15 +225,18 @@ function UploadForm({ close, refresh }) {
           onClick={() => input.current.click()}
           onDragOver={(e) => e.preventDefault()}
           onDrop={(e) => {
-            e.preventDefault()
-            if (!busy) setFiles(Array.from(e.dataTransfer.files))
+            e.preventDefault();
+            if (!busy) {
+              setLog([]);
+              setFiles(Array.from(e.dataTransfer.files));
+            }
           }}
         >
           <Upload />
           <strong>
             {files.length
-              ? files.length + ' selected'
-              : 'Choose files or drop them here'}
+              ? files.length + " selected"
+              : "Choose files or drop them here"}
           </strong>
           <span>Up to 100 MB per file</span>
         </button>
@@ -211,17 +245,31 @@ function UploadForm({ close, refresh }) {
           hidden
           multiple
           ref={input}
-          onChange={(e) => setFiles(Array.from(e.target.files))}
+          onChange={(e) => {
+            setLog([]);
+            setFiles(Array.from(e.target.files));
+          }}
         />
-        {files.length > 0 && <p>{files.map((f) => f.name).join(', ')}</p>}
+        {files.length > 0 && <p>{files.map((f) => f.name).join(", ")}</p>}
         <button
           className="solid"
           disabled={busy || !files.length}
           onClick={run}
         >
-          {busy ? <LoaderCircle className="spin" /> : <Plus size={16} />}{' '}
-          {busy ? 'Processing files…' : 'Process files'}
+          {busy ? <LoaderCircle className="spin" /> : <Plus size={16} />}{" "}
+          {busy
+            ? "Processing files…"
+            : log.length
+              ? "Retry selected files"
+              : "Process files"}
         </button>
+        {busy && (
+          <progress
+            aria-label="Files processed"
+            max={files.length}
+            value={log.length}
+          />
+        )}
         <div role="status">
           {log.map((v, i) => (
             <p key={i}>{v}</p>
@@ -229,464 +277,1581 @@ function UploadForm({ close, refresh }) {
         </div>
       </div>
     </Modal>
-  )
+  );
 }
-let voiceWorker
+let voiceWorker;
 async function localTranscript(blob) {
-  const decoded = await new OfflineAudioContext(1,16000,16000).decodeAudioData(await blob.arrayBuffer())
-  const samples = decoded.getChannelData(0)
-  if (!samples.some(n => Math.abs(n) > 0.004)) throw Error('No speech detected. Check microphone access.')
-  voiceWorker ??= new Worker('/studio-static/voice.js', {type:'module'})
-  return new Promise((resolve,reject) => {
+  const decoded = await new OfflineAudioContext(
+    1,
+    16000,
+    16000,
+  ).decodeAudioData(await blob.arrayBuffer());
+  const samples = decoded.getChannelData(0);
+  if (!samples.some((n) => Math.abs(n) > 0.004))
+    throw Error("No speech detected. Check microphone access.");
+  voiceWorker ??= new Worker("/studio-static/voice.js", { type: "module" });
+  return new Promise((resolve, reject) => {
     const fail = () => {
-      clearTimeout(timeout)
-      voiceWorker.terminate()
-      voiceWorker = undefined
-      reject(Error('Whisper could not load. Switch off on-device voice or type your search.'))
+      clearTimeout(timeout);
+      voiceWorker.terminate();
+      voiceWorker = undefined;
+      reject(
+        Error(
+          "Whisper could not load. Switch off on-device voice or type your search.",
+        ),
+      );
+    };
+    const timeout = setTimeout(fail, 150000);
+    voiceWorker.onerror = fail;
+    voiceWorker.onmessage = ({ data }) => {
+      clearTimeout(timeout);
+      if (data.error) return fail();
+      resolve({ text: data.result.replace(/[.?!]+$/, "") });
+    };
+    voiceWorker.postMessage({ samples });
+  });
+}
+const hosted = !!window.DML_HOSTED;
+const title = (a) => (a.row != null ? groupName(a.category) : a.title);
+const fmtBytes = (a) =>
+  a.bytes != null ? Math.ceil(a.bytes / 1024).toLocaleString() + " KB" : "";
+const pages = [
+  ["Overview", House],
+  ["AI Search", ScanSearch],
+  ["Design Library", LayoutGrid],
+  ["Collections", FolderOpen],
+  ["Recent Files", History],
+  ["Favorites", Heart],
+  ["Upload Assets", Upload],
+  ["Indexing Status", Database],
+  ["Analytics", ChartNoAxesColumn],
+  ["Settings", Settings],
+];
+function useSaved(key, initial) {
+  const k = "dml.v1." + key;
+  const [x, set] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem(k)) ?? initial;
+    } catch {
+      return initial;
     }
-    const timeout = setTimeout(fail,150000)
-    voiceWorker.onerror = fail
-    voiceWorker.onmessage = ({data}) => {
-      clearTimeout(timeout)
-      if (data.error) return fail()
-      resolve({text:data.result.replace(/[.?!]+$/, '')})
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem(k, JSON.stringify(x));
+    } catch {
+      console.warn("Storage unavailable");
     }
-    voiceWorker.postMessage({samples})
-  })
+  }, [x]);
+  return [x, set];
+}
+function Icon({ label, children, on, ...rest }) {
+  return (
+    <button
+      type="button"
+      className="icon"
+      title={label}
+      aria-label={label}
+      aria-pressed={on}
+      {...rest}
+    >
+      {children}
+    </button>
+  );
+}
+function Viewer({ assets, close }) {
+  const [zoom, set] = useState(1);
+  return (
+    <Modal close={close}>
+      <div className="bar">
+        <Icon label="Zoom out" onClick={() => set(Math.max(0.5, zoom - 0.5))}>
+          <Minus />
+        </Icon>
+        <button onClick={() => set(1)}>{zoom * 100}%</button>
+        <Icon label="Zoom in" onClick={() => set(Math.min(5, zoom + 0.5))}>
+          <Plus />
+        </Icon>
+      </div>
+      <div className="compare">
+        {assets.map((a) => (
+          <div key={a.id}>
+            <h3>{a.name}</h3>
+            <div
+              className="pan"
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+              }}
+              onPointerMove={(e) => {
+                if (e.currentTarget.hasPointerCapture(e.pointerId))
+                  e.currentTarget.scrollBy(-e.movementX, -e.movementY);
+              }}
+            >
+              <div style={{ width: zoom * 100 + "%" }}>
+                <ImageView item={a} />
+              </div>
+            </div>
+            <small>
+              {a.format} · {a.view} {fmtBytes(a)}
+            </small>
+          </div>
+        ))}
+      </div>
+    </Modal>
+  );
+}
+function Analytics({ stats, activity, sets }) {
+  const avg = activity.reduce((n, a) => n + a.ms, 0) / (activity.length || 1);
+  const peak = Math.max(1, ...activity.map((a) => a.ms));
+  const methods = {};
+  activity.forEach((a) => (methods[a.method] = (methods[a.method] || 0) + 1));
+  return (
+    <section className="analytics">
+      <small>LIBRARY / LIVE SNAPSHOT</small>
+      <h1>Analytics</h1>
+      <div className="kpis">
+        {[
+          ["Indexed views", stats.count],
+          ["Vectors", stats.vectors],
+          ["Collections", sets.length],
+          ["Searches", activity.length],
+        ].map(([k, v]) => (
+          <div key={k}>
+            {k}
+            <h2>{v.toLocaleString()}</h2>
+          </div>
+        ))}
+      </div>
+      <h3>Indexed formats</h3>
+      {stats.formats.map((f) => (
+        <label key={f.format}>
+          {f.format}
+          <progress aria-label={f.format} max={stats.count || 1} value={f.n} />
+          {f.n}
+        </label>
+      ))}
+      <h3>Search time · this session</h3>
+      {activity.length ? (
+        <>
+          <svg
+            viewBox="0 0 500 90"
+            role="img"
+            aria-label={
+              "Search time in milliseconds " +
+              activity.map((a) => a.ms).join(", ")
+            }
+          >
+            <polyline
+              fill="none"
+              stroke="#38bdf8"
+              strokeWidth="2"
+              points={activity
+                .map((a, i) =>
+                  [
+                    4 + (490 * i) / Math.max(1, activity.length - 1),
+                    85 - (a.ms / peak) * 80,
+                  ].join(","),
+                )
+                .join(" ")}
+            />
+            {activity.map((a, i) => (
+              <circle
+                key={i}
+                cx={4 + (490 * i) / Math.max(1, activity.length - 1)}
+                cy={85 - (a.ms / peak) * 80}
+                r="3"
+                fill="#a78bfa"
+              />
+            ))}
+          </svg>
+          <p>
+            Mean response {Math.round(avg)} ms ·{" "}
+            {Object.entries(methods)
+              .map(([m, n]) => m + " × " + n)
+              .join(" / ")}
+          </p>
+        </>
+      ) : (
+        <p>Run a search to measure response time.</p>
+      )}
+    </section>
+  );
 }
 function App() {
-  const [localVoice,setLocalVoice] = useState(!window.SpeechRecognition && !window.webkitSpeechRecognition)
-  const [research, setResearch] = useState(false)
-  const [index, setIndex] = useState(null)
-  const [total, setTotal] = useState(0)
-  const [summary, setSummary] = useState({ count: 0, groups: [] }),
-    [items, setItems] = useState([]),
-    [hero, setHero] = useState(null),
-    [value, setValue] = useState(''),
-    [q, setQ] = useState(''),
-    [category, setCategory] = useState(''),
+  const [screen, setScreen] = useState("Overview"),
+    [modal, show] = useState(""),
+    [stats, summary] = useState({
+      count: 0,
+      vectors: 0,
+      groups: [],
+      clusters: [],
+      formats: [],
+    }),
+    [revision, refresh] = useState(0);
+  const [value, setValue] = useState(""),
+    [q, setQ] = useState(""),
+    [category, cat] = useState(""),
+    [fmt, format] = useState(""),
+    [mode, choose] = useState("hybrid"),
+    [sort, order] = useState("rank"),
     [page, setPage] = useState(0),
-    [revision, setRevision] = useState(0),
-    [loading, setLoading] = useState(true),
-    [error, setError] = useState(''),
-    [active, setActive] = useState(null),
-    [upload, setUpload] = useState(false),
-    [voice, setVoice] = useState(''),
-    [groupView, setGroupView] = useState(false)
+    [source, setSource] = useState("catalog"),
+    [ref, reference] = useState(null);
+  const [index, setIndex] = useState(null),
+    [result, update] = useState({ items: [], total: 0 }),
+    [busy, loading] = useState(true),
+    [error, setError] = useState(""),
+    [active, inspect] = useState(null),
+    [checked, check] = useState([]),
+    [zoom, view] = useState([]),
+    [filters, filter] = useState(false),
+    [sidebar, expand] = useState(innerWidth > 900),
+    [right, panel] = useState(false);
+  const [style, layout] = useSaved("layout", "grid"),
+    [size, resize] = useSaved("size", 235),
+    [theme, setTheme] = useSaved("theme", "dark"),
+    [recent, remember] = useSaved("recent", []),
+    [favorites, star] = useSaved("favorites", []),
+    [tags, tag] = useSaved("tags", {}),
+    [sets, save] = useSaved("collections", []),
+    [collection, openSet] = useState(""),
+    [history, recall] = useSaved("history", []),
+    [saved, bookmark] = useSaved("saved", []),
+    [activity, log] = useState([]),
+    [command, key] = useState(""),
+    [name, rename] = useState("");
+  const [voice, setVoice] = useState(""),
+    [localVoice, setLocalVoice] = useState(
+      !window.SpeechRecognition && !window.webkitSpeechRecognition,
+    );
   const recorder = useRef(null),
-    timer = useRef(null)
-  useEffect(() => {
-    if (research) {
-      if (!index) {
-        api('/research').then(setIndex).catch(() => {setResearch(false); setError('Research index unavailable. Please retry.')})
-        return
-      }
-      const counts = new Map()
-      for (const [, , category] of index) counts.set(category, (counts.get(category) || 0) + 1)
-      setSummary({count:index.length, groups:[...counts].sort().map(([category,n]) => ({category,n}))})
-      return
-    }
-    let live = true
-    api('/summary')
-      .then(data => { if (live) setSummary(data) })
-      .catch((e) => setError(e.message))
-    api('/feature')
-      .then(setHero)
-      .catch(() => {})
-    return () => { live = false }
-  }, [revision, research, index])
-  useEffect(() => {
-    let current = true
-    setLoading(true)
-    setError('')
-    if (research) {
-      if (!index) return
-      const skip = new Set('i me my we want need a an the is are there this that please show find with in of to and design house houses image images photos'.split(' '))
-      const terms = [...new Set(q.toLowerCase().match(/[a-z0-9]+/g) || [])].filter(t => !skip.has(t)).slice(0,18)
-      const matches = []
-      for (const [row,name,group,words] of index) {
-        if (category && group !== category) continue
-        const text = (groupName(group) + ' ' + words + ' ' + name).toLowerCase()
-        const score = terms.filter(t => t.length <= 3 ? text.split(/[^a-z0-9]+/).includes(t) : text.includes(t)).length
-        if (!terms.length || score) matches.push({row,name,category:group,score,id:'photo-'+row,format:'Research',title:'Interior'})
-      }
-      const exact = matches.filter(m => m.score === terms.length)
-      if (exact.length) matches.splice(0, matches.length, ...exact)
-      else matches.sort((a,b) => b.score - a.score)
-      setTotal(matches.length)
-      setItems(matches.slice(page*18,page*18+18))
-      setLoading(false)
-      return
-    }
-    api(
-      '/assets?' +
-        new URLSearchParams({
-          q,
-          page,
-          ...(category.startsWith('cluster:')
-            ? { cluster: category.slice(8) }
-            : { category }),
-        }),
-    )
-      .then((data) => {
-        if (current) setItems(data)
-      })
-      .catch((e) => {
-        if (current) setError(e.message)
-      })
-      .finally(() => {
-        if (current) setLoading(false)
-      })
-    return () => {
-      current = false
-    }
-  }, [q, category, page, revision, research, index])
-  function search(text) {
-    setValue(text)
-    setQ(text.trim())
-    setPage(0)
-    setGroupView(false)
+    timer = useRef(null),
+    input = useRef(),
+    file = useRef();
+  const research = source === "research",
+    home = screen === "Overview",
+    local = ["Favorites", "Recent Files", "Collections"].includes(screen),
+    close = () => show("");
+  const current = sets.find((s) => s.name === collection);
+  const fav = (a) => favorites.some((i) => i.id === a.id);
+  function toggle(a) {
+    star(fav(a) ? favorites.filter((i) => i.id !== a.id) : [a, ...favorites]);
+  }
+  function select(a) {
+    inspect(a);
+    document.querySelector(".inspector")?.scrollTo(0, 0);
+    panel(true);
+    remember((old) => [a, ...old.filter((i) => i.id !== a.id)].slice(0, 40));
   }
   function reset() {
-    setCategory('')
-    search('')
+    cat("");
+    format("");
+    setPage(0);
+    setValue("");
+    setQ("");
+    reference(null);
+    order("rank");
+    check([]);
+    panel(false);
+    inspect(null);
+    openSet("");
+    setError("");
   }
-  async function record() {
-    if (recorder.current?.state === 'recording') {
-      recorder.current.stop()
-      return
+  function go(s) {
+    close();
+    if (innerWidth <= 900) expand(false);
+    if (s === "Upload Assets") {
+      show("upload");
+      return;
     }
-    if (window.DML_HOSTED && !localVoice) {
-      const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition
-      if (!Recognition) {
-        setError('Voice search is unavailable in this browser. Type a search instead.')
-        return
-      }
-      if (voice === 'recording') {
-        recorder.current?.stop()
-        return
-      }
-      try {
-        const speech = new Recognition()
-        recorder.current = speech
-        speech.lang = 'en-IN'
-        speech.onresult = event => search(event.results[0][0].transcript)
-        speech.onerror = () => setError('Could not hear your search. Check microphone access or type a query.')
-        speech.onend = () => { recorder.current = null; setVoice('') }
-        setError('')
-        speech.start()
-        setVoice('recording')
-      } catch (error) {
-        setVoice('')
-        setError(error.message)
-      }
-      return
+    reset();
+    filter(false);
+    setScreen(s);
+    setSource("catalog");
+    window.scrollTo(0, 0);
+    if (s === "AI Search") requestAnimationFrame(() => input.current?.focus());
+  }
+  function search(text) {
+    panel(false);
+    inspect(null);
+    close();
+    reference(null);
+    setPage(0);
+    setValue(text);
+    setQ(text.trim());
+    if (q === text.trim() && q) refresh((r) => r + 1);
+    if (home || local) setScreen("AI Search");
+    if (text.trim())
+      recall((h) =>
+        [text.trim(), ...h.filter((t) => t !== text.trim())].slice(0, 10),
+      );
+  }
+  function byImage(image) {
+    if (!image) return;
+    if (!stats.image) {
+      show("image");
+      return;
     }
-    let stream
-    setError('')
-    try {
-      setVoice('requesting')
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      const mic = new MediaRecorder(stream)
-      recorder.current = mic
-      const chunks = []
-      setVoice('recording')
-      mic.ondataavailable = (e) => chunks.push(e.data)
-      mic.onstop = async () => {
-        clearTimeout(timer.current)
-        stream.getTracks().forEach((t) => t.stop())
-        setVoice('transcribing')
-        try {
-          const body = new FormData()
-          body.append(
-            'file',
-            new Blob(chunks, { type: mic.mimeType }),
-            'command.webm',
-          )
-          const data = window.DML_HOSTED ? await localTranscript(body.get('file')) : await api('/voice', { method: 'POST', body })
-          if (data.text) search(data.text)
-          else setError('No speech detected. Try recording again.')
-        } catch (e) {
-          setError(e.message)
-        } finally {
-          setVoice('')
+    if (
+      image instanceof File &&
+      (!/^image\/(png|jpeg|webp)$/.test(image.type) || image.size > 12582912)
+    ) {
+      setError("Choose a PNG, JPEG or WebP up to 12 MB.");
+      return;
+    }
+    go("AI Search");
+    reference(image);
+  }
+  useEffect(() => {
+    const handle = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (!document.querySelector("dialog[open]")) {
+          key("");
+          show("commands");
         }
       }
-      mic.start()
-      timer.current = setTimeout(() => {
-        if (mic.state === 'recording') mic.stop()
-      }, window.DML_HOSTED ? 30000 : 60000)
+      if (e.key === "Escape" && !document.querySelector("dialog[open]")) {
+        panel(false);
+        filter(false);
+        if (innerWidth <= 900) expand(false);
+      }
+    };
+    const narrow = window.matchMedia("(max-width:900px)");
+    const resizeNav = () => expand(!narrow.matches);
+    narrow.addEventListener("change", resizeNav);
+    window.addEventListener("keydown", handle);
+    return () => {
+      narrow.removeEventListener("change", resizeNav);
+      window.removeEventListener("keydown", handle);
+    };
+  }, []);
+  useEffect(() => {
+    api("/summary")
+      .then(summary)
+      .catch((e) => setError(e.message));
+  }, [revision]);
+  useEffect(() => {
+    if (!research || index) return;
+    api("/research")
+      .then(setIndex)
+      .catch(() => {
+        setSource("catalog");
+        show("unavailable");
+      });
+  }, [research, index, revision]);
+  const groups = React.useMemo(() => {
+    if (!research) return stats.groups;
+    const counts = new Map();
+    for (const [, , c] of index || []) counts.set(c, 1 + (counts.get(c) || 0));
+    return Array.from(counts, ([category, n]) => ({ category, n }));
+  }, [research, index, stats]);
+  useEffect(() => {
+    let alive = true;
+    document.querySelector(".desk")?.scrollTo(0, 0);
+    const controller = new AbortController();
+    loading(true);
+    setError("");
+    async function run() {
+      const start = performance.now();
+      let data;
+      if (local || research) {
+        let matches =
+          screen === "Favorites"
+            ? favorites
+            : screen === "Recent Files"
+              ? recent
+              : current?.items || [];
+        if (research) {
+          if (!index) return;
+          const skip = new Set(
+            "i me my we want need a an the is are there this that please show find with in of to and design house houses image images photos".split(
+              " ",
+            ),
+          );
+          const terms = [...new Set(q.toLowerCase().match(/[a-z0-9]+/g) || [])]
+            .filter((t) => !skip.has(t))
+            .slice(0, 18);
+          matches = [];
+          for (const [row, name, group, words] of index) {
+            if (category && group !== category) continue;
+            const text = (
+              groupName(group) +
+              " " +
+              words +
+              " " +
+              name
+            ).toLowerCase();
+            const score = terms.filter((t) =>
+              t.length <= 3
+                ? text.split(/[^a-z0-9]+/).includes(t)
+                : text.includes(t),
+            ).length;
+            if (!terms.length || score)
+              matches.push({
+                row,
+                name,
+                category: group,
+                score,
+                id: "photo-" + row,
+                format: "Research",
+                title: group,
+                description: words,
+              });
+          }
+          const exact = matches.filter((m) => m.score === terms.length);
+          if (exact.length) matches = exact;
+          else matches.sort((a, b) => b.score - a.score);
+        }
+        matches = [...matches];
+        if (sort === "name")
+          matches.sort((a, b) => a.name.localeCompare(b.name));
+        if (sort === "size")
+          matches.sort((a, b) => (b.bytes || 0) - (a.bytes || 0));
+        data = {
+          items: matches.slice(page * 18, page * 18 + 18),
+          total: matches.length,
+          method: research ? "Research keywords" : "On this device",
+        };
+      } else {
+        const params = new URLSearchParams({
+          fmt,
+          ...(category.startsWith("cluster:")
+            ? { cluster: category.slice(8) }
+            : { category }),
+        });
+        const options = { signal: controller.signal };
+        if (ref instanceof File) {
+          const body = new FormData();
+          body.append("file", ref);
+          data = await api("/similarity?" + params, {
+            ...options,
+            body,
+            method: "POST",
+          });
+        } else {
+          Object.entries({
+            q,
+            page,
+            mode,
+            sort,
+            explain: true,
+            similar: ref?.id || "",
+          }).forEach(([k, v]) => params.set(k, v));
+          data = await api("/assets?" + params, options);
+        }
+      }
+      if (!alive) return;
+      if (q || ref) {
+        data.ms = Math.round(performance.now() - start);
+        log((old) => [...old.slice(-99), { ms: data.ms, method: data.method }]);
+      }
+      update(data);
+      loading(false);
+    }
+    const id = setTimeout(
+      () =>
+        run().catch((e) => {
+          if (alive) {
+            setError(e.message);
+            loading(false);
+            update({ items: [], total: 0 });
+          }
+        }),
+      q ? 180 : 0,
+    );
+    return () => {
+      alive = false;
+      clearTimeout(id);
+      controller.abort();
+    };
+  }, [
+    q,
+    ref,
+    category,
+    fmt,
+    mode,
+    sort,
+    page,
+    revision,
+    source,
+    index,
+    screen,
+    local ? favorites : null,
+    screen === "Recent Files" ? recent : null,
+    current,
+  ]);
+  async function record() {
+    if (recorder.current?.state === "recording") {
+      recorder.current.stop();
+      return;
+    }
+    if (window.DML_HOSTED && !localVoice) {
+      const Recognition =
+        window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!Recognition) {
+        setError(
+          "Voice search is unavailable in this browser. Type a search instead.",
+        );
+        return;
+      }
+      if (voice === "recording") {
+        recorder.current?.stop();
+        return;
+      }
+      try {
+        const speech = new Recognition();
+        recorder.current = speech;
+        speech.lang = "en-IN";
+        speech.onresult = (event) => search(event.results[0][0].transcript);
+        speech.onerror = () =>
+          setError(
+            "Could not hear your search. Check microphone access or type a query.",
+          );
+        speech.onend = () => {
+          recorder.current = null;
+          setVoice("");
+        };
+        setError("");
+        speech.start();
+        setVoice("recording");
+      } catch (error) {
+        setVoice("");
+        setError(error.message);
+      }
+      return;
+    }
+    let stream;
+    setError("");
+    try {
+      setVoice("requesting");
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mic = new MediaRecorder(stream);
+      recorder.current = mic;
+      const chunks = [];
+      setVoice("recording");
+      mic.ondataavailable = (e) => chunks.push(e.data);
+      mic.onstop = async () => {
+        clearTimeout(timer.current);
+        stream.getTracks().forEach((t) => t.stop());
+        setVoice("transcribing");
+        try {
+          const body = new FormData();
+          body.append(
+            "file",
+            new Blob(chunks, { type: mic.mimeType }),
+            "command.webm",
+          );
+          const data = window.DML_HOSTED
+            ? await localTranscript(body.get("file"))
+            : await api("/voice", { method: "POST", body });
+          if (data.text) search(data.text);
+          else setError("No speech detected. Try recording again.");
+        } catch (e) {
+          setError(e.message);
+        } finally {
+          setVoice("");
+        }
+      };
+      mic.start();
+      timer.current = setTimeout(
+        () => {
+          if (mic.state === "recording") mic.stop();
+        },
+        window.DML_HOSTED ? 30000 : 60000,
+      );
     } catch (e) {
-      stream?.getTracks().forEach((t) => t.stop())
-      setVoice('')
-      setError(e.message)
+      stream?.getTracks().forEach((t) => t.stop());
+      setVoice("");
+      setError(e.message);
     }
   }
-  const clusters = summary.clusters || []
-  const selectedCluster = clusters.find((c) => 'cluster:' + c.id === category)
-  const selectedLabel = selectedCluster?.label || groupName(category)
-  const count = research ? total : selectedCluster
-    ? selectedCluster.n
-    : category
-      ? summary.groups.find((g) => g.category === category)?.n || 0
-      : summary.count
-  return (
-    <>
-      <header>
-        <div className="wrap nav">
-          <button className="brand" onClick={reset}>
-            <span className="mark">
-              <Layers3 size={24} />
-            </span>
-            DML<span className="brandSub">Design Management Library</span>
-          </button>
-          <nav>
-            <button className={!groupView ? 'selected' : ''} onClick={reset}>
-              <LayoutGrid size={15} /> Library
-            </button>
-            <button
-              className={groupView ? 'selected' : ''}
-              onClick={() => setGroupView(true)}
-            >
-              <FolderOpen size={16} /> Groups
-            </button>
-          </nav>
-          {!window.DML_HOSTED && <button className="solid import" onClick={() => setUpload(true)}>
-            <Plus size={16} /> Import files
-          </button>}
-        </div>
-      </header>
-      <main className="wrap">
-        <section className="hero">
-          <div className="heroCopy">
-            <small>
-              <span className="line" /> Design collection
-            </small>
-            <h1>
-              Architecture
-              <br />
-              <em>Library</em>
-            </h1>
-            <div className="stats">
-              <span>{summary.count.toLocaleString()} assets</span>
-              <i /> <span>{summary.groups.length} groups</span>
-            </div>
-          </div>
-          {hero && !research && (
-            <button
-              className="heroPhoto"
-              onClick={() => setActive(hero)}
-              aria-label="Preview featured interior"
-            >
-              <img src={media(hero, 'preview')} alt={hero.title} />
-              <span>
-                Featured interior <ArrowUpRight size={15} />
-              </span>
-            </button>
-          )}
-        </section>
-        {window.DML_HOSTED && <section style={{padding:'18px 0',display:'flex',alignItems:'center',gap:16,flexWrap:'wrap'}}>
-          <button className="solid" onClick={() => {reset(); setResearch(!research); setItems([]); setSummary({count:0, groups:[]})}}>
-            {research ? 'Back to floor plans' : 'Explore 15,482 research photos'}
-          </button>
-          <small>Research use only · <a href="https://web.mit.edu/torralba/www/indoor.html">MIT Indoor Scenes</a> · <a href={'https://huggingface.co/datasets/'+source}>Images served by Hugging Face</a></small>
-        </section>}
-        <section className="workspace">
-          <div className="sectionTitle">
-            <div>
-              <small>Workspace</small>
-              <h2>
-                {groupView
-                  ? 'Browse groups'
-                  : q
-                    ? 'Search results'
-                    : 'Asset library'}
-              </h2>
-            </div>
-            {!groupView && (
-              <label className="filter">
-                Group{' '}
-                <select
-                  value={category}
-                  onChange={(e) => {
-                    setCategory(e.target.value)
-                    setPage(0)
-                  }}
-                >
-                  <option value="">All groups</option>
-                  <optgroup label="Room categories">
-                    {summary.groups.map((g) => (
-                      <option key={g.category} value={g.category}>
-                        {groupName(g.category)}
-                      </option>
-                    ))}
-                  </optgroup>
-                  <optgroup label="Visual clusters">
-                    {clusters.map((c) => (
-                      <option key={c.id} value={'cluster:' + c.id}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </optgroup>
-                </select>
-              </label>
-            )}
-          </div>
-          {groupView ? (
-            <>
-              <h3>Room categories</h3>
-              <div className="groups">
-                {summary.groups.map((g) => (
-                  <button
-                    key={g.category}
-                    onClick={() => {
-                      setCategory(g.category)
-                      search('')
-                    }}
-                  >
-                    <FolderOpen />
-                    <span>{groupName(g.category)}</span>
-                    <b>{g.n}</b>
-                  </button>
-                ))}
-              </div>
-              {!research && <h3>Visual clusters</h3>}
-              <div className="groups">
-                {clusters.map((c) => (
-                  <button
-                    key={c.id}
-                    onClick={() => {
-                      setCategory('cluster:' + c.id)
-                      search('')
-                    }}
-                  >
-                    <Layers3 />
-                    <span>{c.label}</span>
-                    <b>{c.n}</b>
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : (
-            <>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  search(value)
-                }}
-              >
-                <Search size={20} />
-                <input
-                  aria-label="Search designs"
-                  placeholder="Search rooms, objects, materials…"
-                  value={value}
-                  onChange={(e) => setValue(e.target.value)}
-                />
-                {value && (
-                  <button
-                    type="button"
-                    className="icon"
-                    aria-label="Clear search"
-                    onClick={() => search('')}
-                  >
-                    <X size={16} />
-                  </button>
-                )}
-                {<button
-                  type="button"
-                  className="icon"
-                  aria-label={
-                    voice === 'recording' ? 'Stop recording' : 'Voice search'
-                  }
-                  disabled={['transcribing', 'requesting'].includes(voice)}
-                  onClick={record}
-                >
-                  {voice === 'recording' ? (
-                    <Square size={17} />
-                  ) : (
-                    <Mic size={18} />
-                  )}
-                </button>}
-                <button className="solid">Search</button>
-              </form>
-              {window.DML_HOSTED && <label style={{display:'block',fontSize:14,marginTop:14}}>
-                <input type="checkbox" checked={localVoice} disabled={!!voice} onChange={e=>setLocalVoice(e.target.checked)} /> On-device voice · Whisper English downloads on first use
-              </label>}
-              <div className="resultLine" role="status">
-                {voice === 'recording'
-                  ? 'Listening… press stop to search'
-                  : voice === 'transcribing'
-                    ? 'Transcribing…'
-                    : loading
-                      ? 'Loading assets…'
-                      : q
-                        ? (research ? total : items.length) + ' matches for “' + q + '”'
-                        : count.toLocaleString() +
-                          ' assets' +
-                          (category
-                            ? ' in ' + selectedLabel
-                            : ' in the collection')}
-              </div>
-              {error && <p role="alert">{error}</p>}
-              <div className="grid" aria-busy={loading}>
-                {!loading &&
-                  items.map((item) => (
-                    <button
-                      className="card"
-                      key={item.id}
-                      onClick={() => setActive(item)}
-                    >
-                      <div className="thumb">
-                        <ImageView item={item} />
-                        <span>{item.format}</span>
-                      </div>
-                      <div className="cardBody">
-                        <small>
-                          {item.title.startsWith('Interior')
-                            ? 'Interior design'
-                            : item.category}
-                        </small>
-                        <h3>
-                          {groupName(item.category)}
-                          <ArrowUpRight size={17} />
-                        </h3>
-                        <p>{item.name}</p>
-                      </div>
-                    </button>
-                  ))}
-              </div>
-              {!loading && !items.length && !error && (
-                <p>No matching assets. Try another room or object.</p>
-              )}
-              {(!q || research) && count > 18 && (
-                <div className="pager">
-                  <button disabled={!page} onClick={() => setPage(page - 1)}>
-                    <ChevronLeft /> Previous
-                  </button>
-                  <span>
-                    {page + 1} / {Math.ceil(count / 18)}
-                  </span>
-                  <button
-                    disabled={(page + 1) * 18 >= count}
-                    onClick={() => setPage(page + 1)}
-                  >
-                    Next <ChevronRight />
-                  </button>
-                </div>
-              )}
-            </>
-          )}
-        </section>
-        <footer>{window.DML_HOSTED && <a href="/account">Account · </a>}<small>&copy; 2026 Arbaz · <a href="https://github.com/Arbaz-hai/design_management_library/issues">Report a library issue</a></small></footer>
-      </main>
-      {active && <Details item={active} close={() => setActive(null)} />}{' '}
-      {upload && (
-        <UploadForm
-          close={() => setUpload(false)}
-          refresh={() => setRevision((r) => r + 1)}
+  const brand = (
+    <button className="brand" onClick={() => go("Overview")}>
+      <Layers3 />
+      DML
+    </button>
+  );
+  const suggestions = [
+    "Kitchen with a table",
+    "Living room with window seat",
+    "Two-bedroom apartment layout",
+  ];
+  const bar = (
+    <form
+      className="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        search(value);
+      }}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => {
+        e.preventDefault();
+        byImage(e.dataTransfer.files[0]);
+      }}
+    >
+      <Search />
+      <input
+        ref={input}
+        aria-label="Search designs"
+        placeholder={
+          stats.image
+            ? "Describe a design or drop an image…"
+            : "Search by keyword or file name…"
+        }
+        maxLength={500}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+      />
+      {(value || ref) && (
+        <Icon
+          label="Clear search"
+          onClick={() => {
+            setValue("");
+            setQ("");
+            setPage(0);
+            reference(null);
+          }}
+        >
+          <X />
+        </Icon>
+      )}
+      <Icon
+        label="Search by image"
+        onClick={() => (stats.image ? file.current.click() : show("image"))}
+      >
+        <ImagePlus />
+      </Icon>
+      <Icon
+        label={voice === "recording" ? "Stop recording" : "Voice search"}
+        on={!!voice}
+        disabled={["requesting", "transcribing"].includes(voice)}
+        onClick={record}
+      >
+        {voice === "recording" ? <Square /> : <Mic />}
+      </Icon>
+      <button className="solid" aria-label="Run search">
+        <ArrowRight />
+      </button>
+    </form>
+  );
+  const suggestionsBar = (
+    <div className="chips">
+      {suggestions.map((t) => (
+        <button key={t} onClick={() => search(t)}>
+          {t}
+        </button>
+      ))}
+    </div>
+  );
+  const items = result.items;
+  const msg = (
+    <div aria-live="polite">
+      {voice && <p>{voice}…</p>}
+      {error && (
+        <p role="alert">
+          {error} <button onClick={() => refresh((x) => x + 1)}>Retry</button>
+        </p>
+      )}
+    </div>
+  );
+  const card = (a) => (
+    <article
+      className={"card " + (active?.id === a.id ? "chosen" : "")}
+      key={a.id}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        select(a);
+        show("actions");
+      }}
+    >
+      <button
+        className="thumb"
+        title={"Inspect " + a.name}
+        onClick={() => select(a)}
+      >
+        <span className="srOnly">Inspect {a.name}</span>
+        <ImageView item={a} />
+        <span>
+          {a.width ? a.width + " × " + a.height + " · " : ""}
+          {fmtBytes(a) || a.category}
+        </span>
+      </button>
+      {!home && (
+        <input
+          type="checkbox"
+          checked={checked.some((c) => c.id === a.id)}
+          aria-label={"Select " + a.name}
+          onChange={(e) =>
+            check(
+              e.target.checked
+                ? [...checked, a]
+                : checked.filter((c) => c.id !== a.id),
+            )
+          }
         />
       )}
-    </>
-  )
+      <section>
+        <button className="caption" onClick={() => select(a)}>
+          <strong>{title(a)}</strong>
+          <small>
+            {a.format} ·{" "}
+            {a.evidence
+              ? "Rank " + a.evidence.rank.toFixed(3)
+              : tags[a.id] || a.category}
+          </small>
+        </button>
+        <Icon
+          label={fav(a) ? "Remove favorite" : "Favorite"}
+          on={fav(a)}
+          onClick={() => toggle(a)}
+        >
+          <Heart fill={fav(a) ? "currentColor" : "none"} />
+        </Icon>
+        <Icon
+          label="Asset actions"
+          onClick={() => {
+            select(a);
+            show("actions");
+          }}
+        >
+          <Ellipsis />
+        </Icon>
+      </section>
+    </article>
+  );
+  function addTo(n, list) {
+    n = n.trim();
+    if (!n) return;
+    const found = sets.find((s) => s.name === n);
+    save(
+      found
+        ? sets.map((s) =>
+            s !== found
+              ? s
+              : {
+                  name: n,
+                  items: [
+                    ...new Map(
+                      [...s.items, ...list].map((i) => [i.id, i]),
+                    ).values(),
+                  ],
+                },
+          )
+        : [...sets, { name: n, items: list }],
+    );
+    rename("");
+    check([]);
+    close();
+  }
+  const actions = active && (
+    <div className="actions">
+      <button
+        onClick={() => {
+          view([active]);
+          show("viewer");
+        }}
+      >
+        <Maximize />
+        Full preview
+      </button>
+      <button onClick={() => show("single")}>
+        <FolderPlus />
+        Add to collection
+      </button>
+      {current && (
+        <button
+          onClick={() => {
+            save(
+              sets.map((s) =>
+                s === current
+                  ? { ...s, items: s.items.filter((a) => a.id !== active.id) }
+                  : s,
+              ),
+            );
+            panel(false);
+            close();
+          }}
+        >
+          Remove from collection
+        </button>
+      )}
+      {active.row != null ? (
+        <a href={viewer + active.row} target="_blank" rel="noreferrer">
+          View research source ↗
+        </a>
+      ) : (
+        <a href={media(active, "download")} download>
+          <Download />
+          Download original
+        </a>
+      )}
+      {stats.image && active.width ? (
+        <button onClick={() => byImage(active)}>
+          <ScanSearch />
+          Find similar images
+        </button>
+      ) : (
+        <button
+          onClick={() => {
+            go("Design Library");
+            if (active.row != null) setSource("research");
+            cat(active.category);
+          }}
+        >
+          Browse {groupName(active.category)}
+        </button>
+      )}
+    </div>
+  );
+  const inspector = active && right && (
+    <aside className="inspector">
+      <div className="bar">
+        <small>INSPECTOR</small>
+        <Icon label="Close inspector" onClick={() => panel(false)}>
+          <X />
+        </Icon>
+      </div>
+      <button
+        className="detailImage"
+        onClick={() => {
+          view([active]);
+          show("viewer");
+        }}
+      >
+        <ImageView item={active} />
+      </button>
+      <h2>{title(active)}</h2>
+      <p>{active.description}</p>
+      <label>
+        Personal tags · this browser
+        <input
+          aria-label="Personal tags"
+          value={tags[active.id] || ""}
+          placeholder="Facade, material, project…"
+          maxLength={160}
+          onChange={(e) => tag({ ...tags, [active.id]: e.target.value })}
+        />
+      </label>
+      <dl>
+        {Object.entries({
+          File: active.name,
+          Category: groupName(active.category),
+          Format: active.format,
+          View: active.view,
+          Dimensions: active.width
+            ? active.width + " × " + active.height + " px"
+            : "",
+          Size: fmtBytes(active),
+          Source:
+            active.row != null
+              ? "MIT Indoor Scenes · Research only"
+              : active.origin,
+        })
+          .filter(([, v]) => v)
+          .map(([k, v]) => (
+            <React.Fragment key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </React.Fragment>
+          ))}
+      </dl>
+      {(active.evidence || active.score > 0) && (
+        <details open>
+          <summary>Why this result?</summary>
+          {active.evidence ? (
+            <>
+              {Object.entries(active.evidence).map(([k, v]) => (
+                <p key={k}>
+                  {
+                    {
+                      bm25: "BM25 · lower is better",
+                      clip: "CLIP cosine",
+                      rank: "Ranking score",
+                    }[k]
+                  }{" "}
+                  <b>{v.toFixed(6)}</b>
+                </p>
+              ))}
+              <p>
+                Rank uses the available cosine and weighted keyword matches,
+                including phrase bonuses. Scores are not probabilities.
+              </p>
+            </>
+          ) : (
+            <p>
+              {active.score} query terms matched the file name, category or
+              source keywords.
+            </p>
+          )}
+        </details>
+      )}
+      {actions}
+      {items.some(
+        (i) => i.id !== active.id && i.category === active.category,
+      ) && (
+        <>
+          <h3>Related on this page</h3>
+          {items
+            .filter((i) => i.id !== active.id && i.category === active.category)
+            .slice(0, 3)
+            .map((i) => (
+              <button className="related" key={i.id} onClick={() => select(i)}>
+                <ImageView item={i} />
+                {i.name}
+              </button>
+            ))}
+        </>
+      )}
+    </aside>
+  );
+  const status = (
+    <div className="bar">
+      <span className="dot" />
+      <small>{stats.count.toLocaleString()} INDEXED VIEWS</small>
+    </div>
+  );
+  const commands = pages.filter(([s]) =>
+    s.toLowerCase().includes(command.toLowerCase()),
+  );
+  const auth = hosted && <a href="/account">Account ↗</a>;
+  const upload = (
+    <button className="border" onClick={() => go("Upload Assets")}>
+      <Upload />
+      Upload a Design
+    </button>
+  );
+  const gallery = busy ? (
+    <div className="gallery" role="status" aria-label="Loading designs">
+      {[1, 2, 3, 4].map((n) => (
+        <div key={n} className="skeleton" />
+      ))}
+    </div>
+  ) : items.length ? (
+    <div
+      className={"gallery " + (home ? "grid" : style)}
+      style={{ "--size": size + "px" }}
+    >
+      {(home ? items.slice(0, 4) : items).map(card)}
+    </div>
+  ) : (
+    <p>
+      No matching designs.{" "}
+      {local
+        ? "Add assets from the library."
+        : "Try a different phrase or clear filters."}
+    </p>
+  );
+  return (
+    <div className={theme}>
+      <input
+        ref={file}
+        hidden
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        onChange={(e) => {
+          byImage(e.target.files[0]);
+          e.target.value = "";
+        }}
+      />
+      {home ? (
+        <>
+          <header>
+            {brand}
+            <nav>
+              <button onClick={() => go("Design Library")}>Library</button>
+              <a href="#pipeline">Architecture</a>
+              <a href="#formats">Formats</a>
+              {auth}
+            </nav>
+            <button className="border" onClick={() => go("AI Search")}>
+              Open studio <ArrowUpRight />
+            </button>
+          </header>
+          <main className="landing">
+            <section className="hero">
+              <div>
+                <small className="tag">
+                  <span className="dot" /> DESIGN MANAGEMENT LIBRARY
+                </small>
+                <h1>
+                  Every Design.
+                  <br />
+                  <em>Instantly Discoverable.</em>
+                </h1>
+                <p>
+                  Discover, organize, and retrieve architectural designs,
+                  engineering drawings, and creative assets through intelligent
+                  multimodal AI search.
+                </p>
+                <div className="bar">
+                  <button
+                    className="solid"
+                    onClick={() => go("Design Library")}
+                  >
+                    Explore Design Library <ArrowRight />
+                  </button>
+                  {upload}
+                </div>
+              </div>
+              <Blueprint />
+            </section>
+            <section className="demo">
+              <small>
+                SEARCH PREVIEW / {stats.semantic ? "HYBRID" : "KEYWORDS"}
+              </small>
+              {bar}
+              {msg}
+              {suggestionsBar}
+            </section>
+            <div className="bar">
+              <h2>Inside the library</h2>
+              {status}
+            </div>
+            {gallery}
+            <section id="pipeline">
+              <Pipeline stats={stats} />
+            </section>
+            <section id="formats">
+              <small>FORMAT GUIDE / LOCAL STUDIO</small>
+              <h2>Drawing sets, references and schedules</h2>
+              <div className="formats">
+                <div>
+                  <Box />
+                  <h3>Architectural review</h3>
+                  <p>
+                    Inspect PDF sheets and DXF model space. DWG previews require
+                    LibreDWG. IFC is text only.
+                  </p>
+                </div>
+                <div>
+                  <ImagePlus />
+                  <h3>Visual research</h3>
+                  <p>
+                    Find reference images with text or compare a JPEG, PNG or
+                    WebP against locally embedded designs.
+                  </p>
+                </div>
+                <div>
+                  <Files />
+                  <h3>Project coordination</h3>
+                  <p>
+                    Index CSV schedules, DOCX, text and ZIP packages. RVT, RFA,
+                    SKP and 3DM rendering is unavailable.
+                  </p>
+                </div>
+              </div>
+            </section>
+            <footer>
+              © Arbaz · DML{" "}
+              <a href="https://github.com/Arbaz-hai/design_management_library/issues">
+                Report an issue ↗
+              </a>
+              {auth}
+            </footer>
+          </main>
+          {inspector}
+        </>
+      ) : (
+        <>
+          <header>
+            <Icon
+              label="Toggle navigation"
+              on={sidebar}
+              onClick={() => expand(!sidebar)}
+            >
+              <PanelLeft />
+            </Icon>
+            {brand}
+            <span className="route"> / {screen}</span>
+            <button
+              className="border command"
+              aria-label="Command palette Ctrl K"
+              onClick={() => {
+                key("");
+                show("commands");
+              }}
+            >
+              <Search /> <kbd>Ctrl K</kbd>
+            </button>
+            {auth}
+            <Icon
+              label="Toggle inspector"
+              disabled={!active}
+              on={right}
+              onClick={() => panel(!right)}
+            >
+              <PanelRight />
+            </Icon>
+          </header>
+          <div className="workspace">
+            {sidebar && (
+              <aside className="rail">
+                {pages.map(([s, I]) => (
+                  <button
+                    key={s}
+                    aria-current={s === screen ? "page" : undefined}
+                    onClick={() => go(s)}
+                  >
+                    <I />
+                    {s}
+                  </button>
+                ))}
+                <small>SAVED SEARCHES</small>
+                {saved.map((t) => (
+                  <button
+                    key={t}
+                    onClick={() => {
+                      go("AI Search");
+                      search(t);
+                    }}
+                  >
+                    <Bookmark />
+                    {t}
+                  </button>
+                ))}
+                {status}
+              </aside>
+            )}
+            <main className="desk">
+              {screen === "Analytics" ? (
+                <Analytics stats={stats} activity={activity} sets={sets} />
+              ) : screen === "Indexing Status" ? (
+                <>
+                  <h1>Indexing status</h1>
+                  {status}
+                  <p>
+                    {stats.vectors.toLocaleString()} stored vectors ·{" "}
+                    {stats.clusters.length} visual clusters
+                  </p>
+                  <Pipeline stats={stats} />
+                  {upload}
+                </>
+              ) : screen === "Settings" ? (
+                <>
+                  <h1>Settings</h1>
+                  <label>
+                    Appearance{" "}
+                    <select
+                      value={theme}
+                      onChange={(e) => setTheme(e.target.value)}
+                    >
+                      <option value="dark">Dark</option>
+                      <option value="light">Light</option>
+                    </select>
+                  </label>
+                  {hosted && (
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={localVoice}
+                        onChange={(e) => setLocalVoice(e.target.checked)}
+                      />{" "}
+                      Use on-device Whisper instead of browser speech
+                      recognition
+                    </label>
+                  )}
+                  <p>
+                    Collections, recent asset metadata, favorites and searches
+                    stay in this browser profile. Use a private profile for
+                    confidential projects.
+                  </p>
+                  <button
+                    className="border"
+                    onClick={() => {
+                      recall([]);
+                      remember([]);
+                      log([]);
+                    }}
+                  >
+                    Clear history
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="bar">
+                    <h1>{current?.name || screen}</h1>
+                    {hosted && !local && (
+                      <select
+                        aria-label="Catalogue"
+                        value={source}
+                        onChange={(e) => {
+                          reset();
+                          setSource(e.target.value);
+                        }}
+                      >
+                        <option value="catalog">Public drawings</option>
+                        <option value="research">MIT research index</option>
+                      </select>
+                    )}
+                  </div>
+                  {screen === "Collections" && !current ? (
+                    <>
+                      <form
+                        className="bar"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          addTo(name, []);
+                        }}
+                      >
+                        <input
+                          placeholder="Collection name"
+                          aria-label="Collection name"
+                          required
+                          maxLength={60}
+                          value={name}
+                          onChange={(e) => rename(e.target.value)}
+                        />
+                        <button className="solid">Create collection</button>
+                      </form>
+                      <div className="gallery">
+                        {sets.map((s) => (
+                          <button
+                            className="cover"
+                            key={s.name}
+                            onClick={() => {
+                              openSet(s.name);
+                              setPage(0);
+                            }}
+                          >
+                            {s.items.length ? (
+                              <ImageView item={s.items[0]} />
+                            ) : (
+                              <FolderOpen />
+                            )}
+                            {s.name} · {s.items.length}
+                          </button>
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      {!local && (
+                        <>
+                          {bar}
+                          {screen === "AI Search" && !q && !ref && (
+                            <>
+                              {suggestionsBar}
+                              <div className="chips">
+                                <small>RECENT</small>
+                                {history.slice(0, 5).map((t) => (
+                                  <button key={t} onClick={() => search(t)}>
+                                    {t}
+                                  </button>
+                                ))}
+                              </div>
+                            </>
+                          )}
+                          {research && (
+                            <p>
+                              MIT Indoor Scenes · Research only · Keywords and
+                              previews from the{" "}
+                              <a
+                                href={viewer + 0}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                source dataset ↗
+                              </a>
+                            </p>
+                          )}
+                          {ref && <p>Reference · {ref.name}</p>}
+                        </>
+                      )}
+                      {msg}
+                      <div className="bar tools">
+                        {!local && (
+                          <>
+                            {!research && !ref && (
+                              <select
+                                aria-label="Search mode"
+                                value={stats.semantic ? mode : "keyword"}
+                                onChange={(e) => {
+                                  choose(e.target.value);
+                                  setPage(0);
+                                }}
+                              >
+                                <option
+                                  disabled={!stats.semantic}
+                                  value="hybrid"
+                                >
+                                  Hybrid
+                                </option>
+                                <option value="keyword">Keyword · BM25</option>
+                                <option
+                                  disabled={!stats.semantic}
+                                  value="semantic"
+                                >
+                                  Semantic · CLIP
+                                </option>
+                              </select>
+                            )}
+                            <button
+                              onClick={() => filter(!filters)}
+                              aria-expanded={filters}
+                            >
+                              <SlidersHorizontal /> Filters
+                              {category || fmt ? " •" : ""}
+                            </button>
+                            {q && (
+                              <Icon
+                                label="Save search"
+                                on={saved.includes(q)}
+                                onClick={() =>
+                                  bookmark(
+                                    saved.includes(q)
+                                      ? saved.filter((t) => t !== q)
+                                      : [q, ...saved],
+                                  )
+                                }
+                              >
+                                <Bookmark />
+                              </Icon>
+                            )}
+                          </>
+                        )}
+                        {((!q && !ref) || research) && (
+                          <select
+                            aria-label="Sort designs"
+                            value={sort}
+                            onChange={(e) => {
+                              order(e.target.value);
+                              setPage(0);
+                            }}
+                          >
+                            <option value="rank">Default order</option>
+                            <option value="name">File name</option>
+                            {!research && (
+                              <option value="size">Largest first</option>
+                            )}
+                          </select>
+                        )}
+                        <div className="bar views">
+                          {[
+                            ["grid", LayoutGrid],
+                            ["masonry", Columns3],
+                            ["list", List],
+                          ].map(([t, I]) => (
+                            <Icon
+                              key={t}
+                              label={t + " view"}
+                              on={style === t}
+                              onClick={() => layout(t)}
+                            >
+                              <I />
+                            </Icon>
+                          ))}
+                          {style !== "list" && (
+                            <input
+                              aria-label="Thumbnail size"
+                              type="range"
+                              min="160"
+                              max="380"
+                              value={size}
+                              onChange={(e) => resize(+e.target.value)}
+                            />
+                          )}
+                        </div>
+                      </div>
+                      {filters && !local && (
+                        <div className="bar filters">
+                          <select
+                            aria-label="Category"
+                            value={category}
+                            onChange={(e) => {
+                              cat(e.target.value);
+                              setPage(0);
+                            }}
+                          >
+                            <option value="">All categories</option>
+                            {groups.map((g) => (
+                              <option key={g.category} value={g.category}>
+                                {groupName(g.category)} · {g.n}
+                              </option>
+                            ))}
+                            {!research &&
+                              stats.clusters.map((c) => (
+                                <option key={c.id} value={"cluster:" + c.id}>
+                                  {c.label} · {c.n}
+                                </option>
+                              ))}
+                          </select>
+                          {!research && (
+                            <select
+                              aria-label="Format"
+                              value={fmt}
+                              onChange={(e) => {
+                                format(e.target.value);
+                                setPage(0);
+                              }}
+                            >
+                              <option value="">All formats</option>
+                              {stats.formats.map((f) => (
+                                <option key={f.format}>{f.format}</option>
+                              ))}
+                            </select>
+                          )}
+                          <button onClick={reset}>Reset all</button>
+                        </div>
+                      )}
+                      <div className="bar count">
+                        <small role="status">
+                          {busy
+                            ? "SEARCHING…"
+                            : result.total.toLocaleString() +
+                              " " +
+                              ((q || ref) && !research
+                                ? "TOP RESULTS"
+                                : "VIEWS") +
+                              " / " +
+                              result.method +
+                              (result.ms != null
+                                ? " / " + result.ms + " ms"
+                                : "")}
+                        </small>
+                        {checked.length > 0 && (
+                          <>
+                            <button onClick={() => show("bulk")}>
+                              Collect ({checked.length})
+                            </button>
+                            <button
+                              disabled={checked.length !== 2}
+                              onClick={() => {
+                                view(checked);
+                                show("viewer");
+                              }}
+                            >
+                              Compare two
+                            </button>
+                            <button onClick={() => check([])}>Clear</button>
+                          </>
+                        )}
+                      </div>
+                      {gallery}
+                      {result.total > 18 && (
+                        <div className="bar pager">
+                          <Icon
+                            label="Previous page"
+                            disabled={!page}
+                            onClick={() => setPage(page - 1)}
+                          >
+                            <ChevronLeft />
+                          </Icon>
+                          {page + 1} / {Math.ceil(result.total / 18)}
+                          <Icon
+                            label="Next page"
+                            disabled={(page + 1) * 18 >= result.total}
+                            onClick={() => setPage(page + 1)}
+                          >
+                            <ChevronRight />
+                          </Icon>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </>
+              )}
+            </main>
+            {inspector}
+          </div>
+        </>
+      )}
+
+      {modal === "viewer" && <Viewer assets={zoom} close={close} />}
+      {modal === "upload" && !hosted && (
+        <UploadForm close={close} refresh={() => refresh((r) => r + 1)} />
+      )}
+      {modal === "upload" && hosted && (
+        <Modal close={close}>
+          <h2>Upload a design</h2>
+          <p>
+            This shared library is read-only. Keep project files private by
+            running Studio on your own computer. Use Upload Assets there to
+            import files.
+          </p>
+          <a href="https://github.com/Arbaz-hai/design_management_library">
+            Local setup ↗
+          </a>
+        </Modal>
+      )}
+      {modal === "image" && (
+        <Modal close={close}>
+          <h2>Image similarity</h2>
+          <p>
+            This catalogue has no local image search model or indexed vectors.
+            Use a model-enabled local library for reference search. No file was
+            sent.
+          </p>
+        </Modal>
+      )}
+      {modal === "unavailable" && (
+        <Modal close={close}>
+          Research index unavailable. Select it again to retry.
+        </Modal>
+      )}
+      {modal === "actions" && (
+        <Modal close={close}>
+          <h2>{active.name}</h2>
+          {actions}
+        </Modal>
+      )}
+      {["bulk", "single"].includes(modal) && (
+        <Modal close={close}>
+          <h2>Add to collection</h2>
+          <div className="actions">
+            {sets.map((s) => (
+              <button
+                key={s.name}
+                onClick={() =>
+                  addTo(s.name, modal === "bulk" ? checked : [active])
+                }
+              >
+                {s.name}
+              </button>
+            ))}
+          </div>
+          <form
+            className="bar"
+            onSubmit={(e) => {
+              e.preventDefault();
+              addTo(name, modal === "bulk" ? checked : [active]);
+            }}
+          >
+            <input
+              aria-label="New collection"
+              required
+              maxLength={60}
+              placeholder="New collection"
+              value={name}
+              onChange={(e) => rename(e.target.value)}
+            />
+            <button className="solid">Add</button>
+          </form>
+        </Modal>
+      )}
+      {modal === "commands" && (
+        <Modal close={close}>
+          <h2>Go to</h2>
+          <input
+            autoFocus
+            aria-label="Find command"
+            value={command}
+            onChange={(e) => key(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && commands.length) go(commands[0][0]);
+            }}
+          />
+          <div className="actions">
+            {commands.map(([s, I]) => (
+              <button key={s} onClick={() => go(s)}>
+                <I />
+                {s}
+              </button>
+            ))}
+            {!commands.length && "No matching commands"}
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
 }
-createRoot(document.getElementById('root')).render(<App />)
+createRoot(document.getElementById("root")).render(<App />);

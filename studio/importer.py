@@ -59,6 +59,8 @@ def import_file(name, raw):
     if not raw or len(raw) > LIMIT:
         raise ValueError("Choose a nonempty file up to 100 MB.")
 
+    created = []
+
     def process(db, name, data, lineage="", nested=False):
         suffix = Path(name).suffix.lower()
         original = save_blob(data, "sources", suffix if len(suffix) <= 10 and suffix[1:].isalnum() else ".bin")
@@ -80,7 +82,7 @@ def import_file(name, raw):
                 title, category, description = name, group or "Document", notes
             ids.append(add(db, original=original, name=name, view=" / ".join(filter(None, [lineage, view])),
                            title=title, category=category, description=description, origin="Local upload",
-                           fmt=fmt, image=image, embedding=embedding))
+                           fmt=fmt, image=image, embedding=embedding, created=created))
 
         if data.startswith(b"%PDF"):
             with pymupdf.open(stream=data, filetype="pdf") as doc:
@@ -134,6 +136,7 @@ def import_file(name, raw):
 
     with connection() as db:
         process(db, Path(name).name, raw)
+
     if not ids and not issues:
         issues.append("No readable views or text records found.")
-    return {"indexed": len(set(ids)), "ids": list(dict.fromkeys(ids)), "issues": issues}
+    return {"new_views": len(created), "indexed": len(set(ids)), "ids": list(dict.fromkeys(ids)), "issues": issues}

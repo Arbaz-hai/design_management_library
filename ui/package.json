@@ -10,7 +10,7 @@
     "esbuild": "^0.28.2"
   },
   "scripts": {
-    "build": "esbuild studio.jsx --bundle --minify --legal-comments=eof --outfile=dist/app.js",
+    "build": "esbuild studio.jsx --bundle --loader:.woff2=file --minify --legal-comments=eof --outfile=dist/app.js",
     "prebuild": "node prepare-voice.mjs"
   }
 }
