@@ -232,7 +232,7 @@ export function Pipeline({ stats }) {
         [
           ScanSearch,
           "Rank",
-          "Results matching all search terms appear first. When there is no complete match, results are ordered by the number of matched terms.",
+          "Results matching all search terms appear first. When no record matches every term, only the closest partial matches are shown.",
         ],
       ]
     : [

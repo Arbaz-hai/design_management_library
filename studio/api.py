@@ -370,9 +370,14 @@ def home():
 if os.getenv("RENDER"):
     from . import hosted_catalog
     from .google_login import install_google_login
+    from .preview_links import resolve
 
-    hosted_catalog.catalogue()
+    hosted_catalog.postings()
     install_google_login(app)
+
+    @app.get("/library/preview-links/{block}")
+    def preview_links(block: int):
+        return resolve(block)
 
     @app.get("/library/research")
     def research_index():

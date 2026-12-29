@@ -58,6 +58,8 @@ const groupName = (name) =>
   })[name] || name;
 async function api(path, options) {
   const r = await fetch(endpoint + path, options);
+  if (!r.headers.get("content-type")?.includes("application/json"))
+    throw Error("Library unavailable (" + r.status + "). Please retry.");
   const data = await r.json();
   if (!r.ok) throw Error(data.detail || "The request failed.");
   return data;
@@ -94,65 +96,106 @@ function Modal({ close, children }) {
 const source = "FatimaSaadNaik/indoor-scenes-dataset";
 const viewer =
   "https://huggingface.co/datasets/" + source + "/viewer/default/train?row=";
-const previews = new Map();
+// Share requests across cards, the inspector and the comparison viewer.
+const previewBatches = new Map();
+let retryAfter = 0;
+function getPreview(row) {
+  const block = Math.floor(row / 100);
+  const now = Date.now();
+  let entry = previewBatches.get(block);
+  if (!entry || entry.until <= now) {
+    if (now < retryAfter) return Promise.reject(new Error("Source busy"));
+    const promise = fetch(endpoint + "/preview-links/" + block, {
+      signal: AbortSignal.timeout(20000),
+    })
+      .then((response) => {
+        if (!response.ok) {
+          const seconds = Number(response.headers.get("Retry-After"));
+          if (seconds > 0) retryAfter = Date.now() + seconds * 1000;
+          throw Error("Preview unavailable");
+        }
+        return response.json();
+      })
+      .catch((err) => {
+        previewBatches.delete(block);
+        throw err;
+      });
+    entry = { promise, until: now + 240000 };
+    previewBatches.set(block, entry);
+  }
+  return entry.promise.then((links) => {
+    if (!links[row]) throw Error("Record not found");
+    return links[row];
+  });
+}
 function ResearchImage({ item }) {
   const ref = useRef(null);
-  const [url, setUrl] = useState(previews.get(item.row));
+  const [url, setUrl] = useState("");
+  const [retry, setRetry] = useState(0);
   useEffect(() => {
     if (url) return;
-    const controller = new AbortController();
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
-      const params = new URLSearchParams({
-        dataset: source,
-        config: "default",
-        split: "train",
-        offset: item.row,
-        length: 1,
-      });
-      fetch("https://datasets-server.huggingface.co/rows?" + params, {
-        signal: controller.signal,
-      })
-        .then((r) => r.json())
-        .then((data) => {
-          const row = data.rows[0].row;
-          if (
-            row.file_name !== item.name ||
-            !row.image.src.startsWith("https://")
-          )
-            throw Error();
-          if (previews.size >= 100) previews.clear();
-          previews.set(item.row, row.image.src);
-          setUrl(row.image.src);
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) setUrl("failed");
-        });
-    });
+    let active = true;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        getPreview(item.row)
+          .then((src) => {
+            if (active) setUrl(src);
+          })
+          .catch(() => {
+            if (active) setUrl("failed");
+          });
+      },
+      { rootMargin: "240px" },
+    );
     observer.observe(ref.current);
     return () => {
+      active = false;
       observer.disconnect();
-      controller.abort();
     };
-  }, [item.row, url]);
+  }, [url, item.row, retry]);
+  useEffect(() => {
+    if (url !== "failed") return;
+    function reload() {
+      setUrl("");
+      setRetry((n) => n + 1);
+    }
+    window.addEventListener("retry-previews", reload);
+    window.addEventListener("online", reload);
+    const timer =
+      retry < 1
+        ? setTimeout(reload, Math.max(5000, retryAfter - Date.now() + 1000))
+        : null;
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("online", reload);
+      window.removeEventListener("retry-previews", reload);
+    };
+  }, [url, retry]);
   if (!url || url === "failed")
     return (
       <div ref={ref} className="paper">
-        {url ? "Open source for image" : "Loading preview…"}
+        {url ? "Photo unavailable · Select for source" : "Loading photo…"}
       </div>
     );
   return (
     <img
       src={url}
-      loading="lazy"
       decoding="async"
+      referrerPolicy="no-referrer"
       alt={item.category}
       onError={() => {
-        previews.delete(item.row);
         setUrl("failed");
       }}
     />
+  );
+}
+function RetryPhotos() {
+  return (
+    <button onClick={() => window.dispatchEvent(new Event("retry-previews"))}>
+      Retry photos
+    </button>
   );
 }
 function ImageView({ item }) {
@@ -587,7 +630,10 @@ function App() {
     setValue(text);
     setQ(text.trim());
     if (q === text.trim() && q) refresh((r) => r + 1);
-    if (home || local) setScreen("AI Search");
+    if (home || local) {
+      setScreen("AI Search");
+      window.scrollTo(0, 0);
+    }
     if (text.trim())
       recall((h) =>
         [text.trim(), ...h.filter((t) => t !== text.trim())].slice(0, 10),
@@ -866,6 +912,8 @@ function App() {
         <Icon
           label="Clear search"
           onClick={() => {
+            panel(false);
+            inspect(null);
             setValue("");
             setQ("");
             setPage(0);
@@ -1289,6 +1337,7 @@ function App() {
             )}
             <div className="bar">
               <h2>{hosted ? "Browse by space" : "Inside the library"}</h2>
+              {hosted && <RetryPhotos />}
               {hosted ? (
                 <button className="solid" onClick={() => go("Design Library")}>
                   Explore Design Library <ArrowRight />
@@ -1686,7 +1735,14 @@ function App() {
                           <button onClick={reset}>Reset all</button>
                         </div>
                       )}
+                      {!busy && result.partial && (
+                        <p role="status">
+                          No record matched every word. Showing the closest
+                          keyword matches.
+                        </p>
+                      )}
                       <div className="bar count">
+                        {hosted && <RetryPhotos />}
                         <small role="status">
                           {busy
                             ? "SEARCHING…"
